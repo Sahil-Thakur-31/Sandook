@@ -1,0 +1,9 @@
+node_modules/
+dist/
+# Your personal records and documents. Never commit these.
+data/
+data-*/
+# Phone app: build output, and the key that signs updates. Keep a private copy of android/key.
+android/build/
+android/key/
+*.log

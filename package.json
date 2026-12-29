@@ -1,0 +1,35 @@
+{
+  "name": "gharbook",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Private, local-first tracker for exams, education, learning and career",
+  "scripts": {
+    "start": "node server/main.ts",
+    "dev": "node server/main.ts --dev",
+    "demo": "node scripts/demo.ts",
+    "build": "vite build",
+    "phone": "node scripts/phone.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --test-timeout=60000 \"test/*.test.ts\""
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@fontsource-variable/hanken-grotesk": "^6.0.1",
+    "@fontsource/ibm-plex-mono": "^6.0.1",
+    "fflate": "^0.8.4",
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

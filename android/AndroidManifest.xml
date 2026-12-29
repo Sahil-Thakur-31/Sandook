@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No permissions on purpose: without INTERNET the app cannot send anything anywhere. @ID@ is filled in by scripts/phone.ts. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="@ID@">
+  <!-- Lets the app find the phone's calendar app. -->
+  <queries><intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.APP_CALENDAR" /></intent></queries>
+  <application android:label="@LABEL@" android:icon="@mipmap/icon" android:theme="@style/App" android:allowBackup="false" android:dataExtractionRules="@xml/no_backup" android:hasFragileUserData="true" android:supportsRtl="true">
+    <activity android:name="app.gharbook.MainActivity" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
+      android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection">
+      <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+    </activity>
+    <!-- The small window the widgets open over the home screen. Only the app itself can start it. -->
+    <activity android:name="app.gharbook.SheetActivity" android:exported="false" android:theme="@style/Sheet" android:launchMode="singleTask" android:taskAffinity="@ID@.sheet" android:excludeFromRecents="true" android:windowSoftInputMode="adjustResize"
+      android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection" />
+    <!-- Home screen widgets, one class each in Widgets.java. -->
+    <receiver android:name="app.gharbook.Widgets$Next" android:exported="true" android:label="@string/w_next"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/w_next" /></receiver>
+    <receiver android:name="app.gharbook.Widgets$Today" android:exported="true" android:label="@string/w_today"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/w_today" /></receiver>
+    <receiver android:name="app.gharbook.Widgets$Month" android:exported="true" android:label="@string/w_month"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/w_month" /></receiver>
+    <receiver android:name="app.gharbook.Widgets$Add" android:exported="true" android:label="@string/w_add"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/w_add" /></receiver>
+    <receiver android:name="app.gharbook.Widgets$Study" android:exported="true" android:label="@string/w_study"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/w_study" /></receiver>
+    <receiver android:name="app.gharbook.Widgets$Revise" android:exported="true" android:label="@string/w_revise"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/w_revise" /></receiver>
+    <receiver android:name="app.gharbook.Widgets$Jobs" android:exported="true" android:label="@string/w_jobs"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/w_jobs" /></receiver>
+    <!-- Taps on a widget, and midnight. -->
+    <receiver android:name="app.gharbook.Widgets$Act" android:exported="false" />
+    <receiver android:name="app.gharbook.Widgets$Clock" android:exported="true"><intent-filter><action android:name="android.intent.action.TIME_SET" /><action android:name="android.intent.action.TIMEZONE_CHANGED" /><action android:name="android.intent.action.LOCALE_CHANGED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter></receiver>
+    <!-- Lets one chosen file be read by the app the user opens it with. Closed to everything else. -->
+    <provider android:name="app.gharbook.FilesProvider" android:authorities="@ID@.files" android:exported="false" android:grantUriPermissions="true" />
+  </application>
+</manifest>
