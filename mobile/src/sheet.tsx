@@ -23,9 +23,11 @@ let calm = false
 AccessibilityInfo.isReduceMotionEnabled().then(v => { calm = v }, () => {}); AccessibilityInfo.addEventListener('reduceMotionChanged', v => { calm = v })
 /** How much of the screen the keyboard covers. */
 export function useKeyboard() {
+  // Android counts from the top of the strip along the bottom edge, iPhone from the edge itself.
+  const bar = useSafeAreaInsets().bottom * (Platform.OS === 'android' ? 1 : 0)
   const [h, setH] = useState(0)
   useEffect(() => { const ios = Platform.OS === 'ios', a = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', e => setH(e.endCoordinates.height)), b = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setH(0)); return () => { a.remove(); b.remove() } }, [])
-  return h
+  return h && h + bar
 }
 type Guard = () => boolean | Promise<boolean>
 /** `guard` can hold it open, to ask about what was typed. `foot` stays in sight below the part that scrolls. */

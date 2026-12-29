@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard'
 import { ArrowLeft, Car, CalendarOff, Check, ChevronRight, Copy, FileText, HandCoins, HandHelping, HeartPulse, IndianRupee, Landmark, Lock, Phone, Pill, Receipt, Search, ShieldCheck, ShieldQuestion, UserRound, WashingMachine, Wrench, X, type LucideIcon } from 'lucide-react-native'
-import { useEffect, useRef, useState, type ReactNode, type ComponentRef, type Ref } from 'react'
-import { Animated, Linking, Pressable, ScrollView, Text, TextInput, View, type PressableProps, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native'
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type ComponentRef, type Ref } from 'react'
+import { Animated, Linking, Platform, Pressable, ScrollView, Text, TextInput, View, type PressableProps, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Circle, Path, Rect } from 'react-native-svg'
 import { iso } from '../../shared/logic.ts'
@@ -148,9 +148,21 @@ export function subtitle(r: Rec) {
 }
 
 // Fields -----------------------------------------------------------------------------------------
-export function Box({ ref, bad, mono, style, ...o }: TextInputProps & { ref?: Ref<ComponentRef<typeof TextInput>>; bad?: boolean; mono?: boolean }) {
-  const t = useTheme(), s = css(t), [on, setOn] = useState(false)
-  return <TextInput ref={ref} placeholderTextColor={t.soft} selectionColor={t.accent} cursorColor={t.accent} autoComplete="off" {...o} onFocus={e => { setOn(true); o.onFocus?.(e) }} onBlur={e => { setOn(false); o.onBlur?.(e) }} style={[s.input, mono && { fontFamily: face.mono, fontSize: 15 }, o.multiline && { minHeight: 90, textAlignVertical: 'top' }, on && s.inputOn, bad && s.inputBad, style as StyleProp<TextStyle>]} />
+/**
+ * A text field. On phones the field keeps its own text while someone types: writing every letter back to it can lose
+ * the next one. Text that comes from elsewhere, such as the clear button, is still put in.
+ */
+const WEB = Platform.OS === 'web'
+export function Box({ ref, bad, mono, style, value, onChangeText, ...o }: TextInputProps & { ref?: Ref<ComponentRef<typeof TextInput>>; bad?: boolean; mono?: boolean }) {
+  const t = useTheme(), s = css(t), [on, setOn] = useState(false), own = useRef<ComponentRef<typeof TextInput>>(null), start = useRef(value), typed = useRef<{ x: string; at: number }[]>([{ x: value ?? '', at: -Infinity }]), [turn, setTurn] = useState(0)
+  useImperativeHandle(ref, () => own.current!, [turn])
+  useEffect(() => {
+    if (WEB || value === undefined || typed.current.some(e => e.x === value && (e === typed.current.at(-1) || Date.now() - e.at < 1000))) return
+    typed.current = [{ x: value, at: -Infinity }]; start.current = value
+    if (value === '') own.current?.clear(); else setTurn(n => n + 1)
+  }, [value])
+  const said = (x: string) => { typed.current = [...typed.current.slice(-20), { x, at: Date.now() }]; onChangeText?.(x) }
+  return <TextInput key={turn} ref={own} placeholderTextColor={t.soft} selectionColor={t.accent} cursorColor={t.accent} autoComplete="off" {...o} {...(WEB ? { value } : { defaultValue: start.current })} onChangeText={said} onFocus={e => { setOn(true); o.onFocus?.(e) }} onBlur={e => { setOn(false); o.onBlur?.(e) }} style={[s.input, mono && { fontFamily: face.mono, fontSize: 15 }, o.multiline && { minHeight: 90, textAlignVertical: 'top' }, on && s.inputOn, bad && s.inputBad, style as StyleProp<TextStyle>]} />
 }
 export function Tick({ on, title, about, onChange, disabled, radio, block, some, end }: { on: boolean; title: string; about?: string; onChange: (v: boolean) => void; disabled?: boolean; radio?: boolean; block?: boolean; /** Only part of what it stands for is chosen. */ some?: boolean; end?: ReactNode }) {
   const t = useTheme(), s = css(t)
