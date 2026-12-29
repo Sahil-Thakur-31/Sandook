@@ -12,17 +12,20 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 
-/** Hands out stored documents, read only, and only to an app that was granted that one address. */
+/** Hands out stored documents, read only, and only to an app that was granted that one address. The camera app may write to one empty file. */
 public class FilesProvider extends ContentProvider {
   private File find(Uri uri) throws FileNotFoundException {
     if ("/calendar.ics".equals(uri.getPath())) return Bridge.calendarFile(getContext());
+    if ("/photo.jpg".equals(uri.getPath())) return MainActivity.photo(getContext());
     try {
-      File base = new File(Bridge.root(getContext()), "files").getCanonicalFile(), f = new File(base, uri.getPath()).getCanonicalFile();
+      boolean sent = uri.getPathSegments().size() == 2 && uri.getPathSegments().get(0).equals("send");
+      File base = (sent ? Bridge.sendFolder(getContext()) : new File(Bridge.root(getContext()), "files")).getCanonicalFile(), f = new File(base, sent ? uri.getLastPathSegment() : uri.getPath()).getCanonicalFile();
       if (!f.getPath().startsWith(base.getPath() + "/") || !f.isFile()) throw new FileNotFoundException();
       return f;
     } catch (IOException e) { throw new FileNotFoundException(); }
   }
   @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
+    if (mode.startsWith("w") && "/photo.jpg".equals(uri.getPath())) return ParcelFileDescriptor.open(find(uri), ParcelFileDescriptor.MODE_WRITE_ONLY | ParcelFileDescriptor.MODE_CREATE | ParcelFileDescriptor.MODE_TRUNCATE);
     if (!"r".equals(mode)) throw new FileNotFoundException("Read only");
     return ParcelFileDescriptor.open(find(uri), ParcelFileDescriptor.MODE_READ_ONLY);
   }

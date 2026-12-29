@@ -204,7 +204,7 @@ export const MODULES: Record<RecordType, Module> = {
     ],
   },
   contact: {
-    label: 'Contact', plural: 'Contacts', group: 'People', titleKey: 'title', subtitle: ['kind', 'phone'], statusKey: 'kind',
+    label: 'Contact', plural: 'Contacts', group: 'People', titleKey: 'title', subtitle: ['kind', 'company'], statusKey: 'kind',
     empty: 'Save who fixed it last: plumber, electrician, doctor, agent. Their past jobs collect on their page.',
     fields: [
       text('title', 'Name', { required: true, quick: true }), select('kind', 'What they do', CONTACT_KINDS, { quick: true }), text('phone', 'Phone', { tel: true, quick: true }), text('phone2', 'Second phone', { tel: true }), bool('emergency', 'Show on the emergency page', { quick: true }),

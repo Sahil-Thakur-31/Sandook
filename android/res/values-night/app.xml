@@ -3,11 +3,11 @@
   <style name="App" parent="android:Theme.DeviceDefault.DayNight">
     <item name="android:windowNoTitle">true</item><item name="android:windowActionBar">false</item>
     <item name="android:windowBackground">@color/page</item>
-    <item name="android:statusBarColor">#0E1120</item><item name="android:navigationBarColor">#151929</item>
+    <item name="android:statusBarColor">#0d1412</item><item name="android:navigationBarColor">#141c19</item>
     <item name="android:windowLightStatusBar">false</item><item name="android:windowLightNavigationBar">false</item>
-    <item name="android:colorAccent">#4A62F7</item>
+    <item name="android:colorAccent">#128069</item>
     <item name="android:windowSplashScreenBackground">@color/page</item>
   </style>
-  <color name="page">#0E1120</color>
-  <color name="ink">#3049e6</color>
+  <color name="page">#0d1412</color>
+  <color name="ink">#0b6f5b</color>
 </resources>

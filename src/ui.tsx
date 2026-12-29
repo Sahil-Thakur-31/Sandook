@@ -1,21 +1,19 @@
-import { AlertTriangle, Award, BookMarked, BookOpen, Briefcase, Building2, CalendarClock, Check, CircleHelp, ClipboardList, Copy, FileText, FolderCheck, FolderKanban, Goal, GraduationCap, Handshake, IndianRupee, ListChecks, Medal, MessagesSquare, NotebookPen, Package, School, Sparkles, Target, Ticket, Timer, Trophy, UserRound, Wallet, X, type LucideIcon } from 'lucide-react'
+import { AlertTriangle, Car, Check, CircleHelp, Copy, FileText, HeartPulse, IndianRupee, Lock, Phone, Pill, Receipt, ShieldCheck, ShieldQuestion, UserRound, WashingMachine, Wrench, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { iso } from '../shared/logic.ts'
-import { EXAM_CLOSED, fieldOf, MODULES, type Field, type Rec, type RecordType } from '../shared/schema.ts'
+import { fieldOf, MODULES, type Field, type Rec, type RecordType } from '../shared/schema.ts'
 import { leaveDialog, leaveToast, narrow, useCount } from './motion.ts'
-import { dismiss, link, toast, useAsk, useIx, useToasts, type Toast } from './store.ts'
+import { dismiss, getIx, link, toast, useAsk, useIx, useToasts, type Toast } from './store.ts'
 
 export const ICONS: Record<RecordType, LucideIcon> = {
-  exam: Ticket, stage: Ticket, score: ClipboardList, keydate: CalendarClock, admission: School, mock: Target, topic: ListChecks, programme: GraduationCap, term: BookOpen, subject: BookOpen,
-  course: BookMarked, certification: Award, skill: Sparkles, session: Timer, goal: Goal, result: Goal, application: Briefcase, interview: MessagesSquare, offer: Handshake, job: Building2, role: Building2, pay: Wallet,
-  project: FolderKanban, achievement: Trophy, contact: UserRound, journal: NotebookPen, document: FileText, pack: FolderCheck, expense: IndianRupee, resume: Package,
+  thing: WashingMachine, vehicle: Car, service: Wrench, bill: Receipt, payment: IndianRupee, policy: ShieldCheck, claim: ShieldQuestion,
+  person: UserRound, health: HeartPulse, medicine: Pill, contact: Phone, document: FileText,
 }
-export const medal = Medal
 /** Each part of the app has its own colour. It marks icons, meters and the light at the top of a page. */
-export type Area = 'home' | 'exams' | 'learning' | 'career' | 'vault'
-const IN: [Area, RecordType[]][] = [['exams', ['exam', 'stage', 'score', 'keydate', 'admission', 'mock', 'topic']], ['learning', ['programme', 'term', 'subject', 'course', 'certification', 'skill', 'session', 'goal', 'result']], ['vault', ['document', 'pack', 'expense']]]
-export const areaOf = (t: RecordType): Area => IN.find(([, ts]) => ts.includes(t))?.[0] ?? 'career'
+export type Area = 'app' | 'home' | 'money' | 'people' | 'vault'
+const IN: Record<RecordType, Area> = { thing: 'home', vehicle: 'home', service: 'home', bill: 'money', payment: 'money', policy: 'money', claim: 'money', person: 'people', health: 'people', medicine: 'people', contact: 'people', document: 'vault' }
+export const areaOf = (t: RecordType): Area => IN[t]
 export const Tile = ({ t, className = '' }: { t: RecordType; className?: string }) => { const I = ICONS[t]; return <span className={`tile ${className}`} data-area={areaOf(t)} aria-hidden><I /></span> }
 
 // Formatting -------------------------------------------------------------------------------------
@@ -32,7 +30,7 @@ export const fmtTime = (t?: string | null) => { if (!t) return ''; const h = +t.
 export const weekday = (s: string) => at(s).toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'UTC' })
 export const fmtMoney = (n: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: n % 1 ? 2 : 0 }).format(n)
 export const fmtSize = (n: number) => solid(n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`)
-export const fmtMinutes = (m: number) => solid(m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`)
+export const fmtKm = (n: number) => solid(`${n.toLocaleString('en-IN')} km`)
 export const plural = (n: number, one: string, many = one + 's') => `${n}\u00a0${n === 1 ? one : many}`
 
 export function Value({ f, v }: { f: Field; v: any }): ReactNode {
@@ -47,6 +45,7 @@ export function Value({ f, v }: { f: Field; v: any }): ReactNode {
   if (f.type === 'lines') return <ul className="lines">{v.map((x: string) => <li key={x}>{x}</li>)}</ul>
   if (f.type === 'list') return v.join(', ')
   if (f.type === 'long') return <span className="prewrap">{v}</span>
+  if (f.tel) return <Call to={String(v)} />
   if (f.id) return <Copyable text={String(v)} />
   if (f.type === 'number') return <span className="num">{v}</span>
   return String(v)
@@ -54,28 +53,21 @@ export function Value({ f, v }: { f: Field; v: any }): ReactNode {
 export function Copyable({ text }: { text: string }) {
   return <button type="button" className="copy" title="Copy" onClick={e => { e.preventDefault(); e.stopPropagation(); navigator.clipboard.writeText(text).then(() => toast(`Copied ${text}`), () => toast('Could not copy', { bad: true })) }}><span className="mono">{text}</span><Copy size={13} aria-hidden /></button>
 }
+/** A phone number that opens the dialler. It never calls by itself. */
+export const Call = ({ to, name, button }: { to: string; name?: string; button?: boolean }) => <a className={button ? 'btn primary call' : 'call'} href={'tel:' + to.replace(/[^\d+*#,;]/g, '')} aria-label={`Call ${name ?? ''} ${to}`.replace(/  +/, ' ')}><Phone size={button ? 16 : 14} aria-hidden /><span>{button ? `Call ${name ?? to}` : to}</span></a>
 export const RecChip = ({ r, dated }: { r: Rec; dated?: boolean }) => { const I = ICONS[r.type]; return <a className="chip" href={link(r)}><I size={13} aria-hidden />{r.title}{dated && r.date && <small className="sub">{fmtDate(r.date)}</small>}</a> }
 export function subtitle(r: Rec) {
-  const parts = (MODULES[r.type].subtitle ?? []).map(k => { const f = fieldOf(r.type, k)!, v = r[k]; return v == null || v === '' ? null : f.type === 'datetime' ? `${fmtDate(v)}, ${fmtTime(v.slice(11))}` : f.type === 'date' || f.type === 'month' ? fmtDate(v) : String(v) })
-  // The last two are where it began and ended, which read as one thing.
-  if (parts.length > 1 && MODULES[r.type].subtitle!.at(-1) === 'end' && parts.at(-1) && parts.at(-2)) parts.push(`${parts.splice(-2, 1)[0]} to ${parts.pop()}`)
+  const parts = (MODULES[r.type].subtitle ?? []).map(k => { const f = fieldOf(r.type, k)!, v = r[k]; return v == null || v === '' ? null : f.type === 'ref' ? getIx().byId.get(v)?.title ?? null : f.type === 'datetime' ? `${fmtDate(v)}, ${fmtTime(v.slice(11))}` : f.type === 'date' || f.type === 'month' ? fmtDate(v) : String(v) })
   return parts.filter(Boolean).join('\u00a0· ')
 }
 
 // Status -----------------------------------------------------------------------------------------
-const GOOD = ['Qualified', 'Cleared', 'Completed', 'Earned', 'Achieved', 'Accepted', 'Joined', 'Offer', 'Passed', 'Cleared later', 'Learnt', 'Frozen', 'Allotted']
-const LIVE = ['Applied', 'Applying', 'Admit card out', 'Appeared', 'Studying', 'Active', 'Learning', 'Preparing', 'Booked', 'Screening', 'Assessment', 'Interviewing', 'Interview', 'Shortlisted', 'Scheduled', 'Negotiating', 'Received', 'Waitlisted', 'Floated', 'Slid', 'Awaiting']
-const BAD = ['Backlog', 'Lapsed', 'Not passed', 'Not qualified', 'Not cleared', 'Rejected', 'Missed', 'Revoked', 'Expired', 'Absent']
+const GOOD = ['Paid', 'Paid in part', 'Approved']
+const LIVE = ['In use', 'Active', 'Taking', 'Filed', 'Getting papers', 'More papers asked']
+const BAD = ['Lapsed', 'Refused']
 export const tone = (s?: string) => !s ? 'none' : GOOD.includes(s) ? 'good' : LIVE.includes(s) ? 'live' : BAD.includes(s) ? 'bad' : 'none'
 export const Status = ({ s }: { s?: string }) => s ? <span className={`status ${tone(s)}`}>{tone(s) === 'good' ? <Check size={12} strokeWidth={3} aria-hidden /> : tone(s) === 'bad' ? <X size={12} strokeWidth={3} aria-hidden /> : <i aria-hidden />}{s}</span> : null
-export const isClosedExam = (e: Rec) => EXAM_CLOSED.includes(e.status)
 
-/** A row of answer-sheet bubbles. Filled up to `value`. */
-export function Bubbles({ value, target, count = 5, label, onPick }: { value: number; target?: number; count?: number; label: string; onPick?: (n: number) => void }) {
-  return <span className="omr" role={onPick ? 'group' : 'img'} aria-label={`${label}: ${value ? `${value} of ${count}` : 'not set'}${target ? `, target ${target}` : ''}`}>
-    {Array.from({ length: count }, (_, i) => i + 1).map(n => { const c = `${n <= value ? 'on' : ''} ${n === target && n > value ? 'aim' : ''}`; return onPick ? <button key={n} type="button" className={c} aria-pressed={n === value} aria-label={`${label} ${n}`} onClick={() => onPick(n)}>{n}</button> : <span key={n} className={c} aria-hidden>{n}</span> })}
-  </span>
-}
 export const Meter = ({ value, max, label }: { value: number; max: number; label: string }) => { const p = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0; return <span className="meter" role="meter" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={max}><i style={{ width: `${p}%` }} /></span> }
 /** A number that counts up to its value. Screen readers get the final one straight away. */
 export function Count({ n, format = String }: { n: number; format?: (n: number) => string }) {
@@ -91,10 +83,15 @@ export function Seg<T extends string>({ label, value, options, onPick }: { label
   return <div className="seg" role="group" aria-label={label} style={{ '--n': options.length, '--at': Math.max(0, options.findIndex(([k]) => k === value)) } as CSSProperties}>{options.map(([k, text]) => <button type="button" key={k} aria-pressed={k === value} onClick={() => onPick(k)}>{text}</button>)}</div>
 }
 
+/** A house drawn in one line, for a page that is loading or still empty. */
+export const House = ({ loop }: { loop?: boolean }) => <svg className={`house ${loop ? 'loop' : ''}`} viewBox="0 0 64 56" width="64" height="56" aria-hidden><path pathLength={1} d="M6 27 32 6l26 21M13 24v22a4 4 0 0 0 4 4h30a4 4 0 0 0 4-4V24M27 50V35h10v15" /></svg>
+/** Marks a record that stays out of every share file. */
+export const OnlyMe = ({ why }: { why?: string }) => <span className="onlyme" title={why ?? 'Left out of every share file'}><Lock size={12} aria-hidden />Only me</span>
+
 // Layout -----------------------------------------------------------------------------------------
 export const Head = ({ title, sub, children, tile }: { title: ReactNode; sub?: ReactNode; children?: ReactNode; tile?: ReactNode }) => <header className="head"><div className="head-main">{tile}<div><h1>{title}</h1>{sub && <p className="sub">{sub}</p>}</div></div>{children && <div className="actions">{children}</div>}</header>
 export const Card = ({ title, action, children, className = '' }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) => <section className={`card ${className}`}>{(title || action) && <div className="card-head">{title && <h2>{title}</h2>}{action}</div>}{children}</section>
-export const Empty = ({ children, action }: { children: ReactNode; action?: ReactNode }) => <div className="empty"><span className="sheetmarks" aria-hidden><i /><i /><i /><i /><i /></span><p>{children}</p>{action}</div>
+export const Empty = ({ children, action }: { children: ReactNode; action?: ReactNode }) => <div className="empty"><House /><p>{children}</p>{action}</div>
 
 export function Dialog({ title, children, onClose, wide, guard, className = '', role }: { title: string; children: ReactNode; onClose: () => void; wide?: boolean; guard?: () => boolean | Promise<boolean>; className?: string; role?: 'alertdialog' }) {
   const ref = useRef<HTMLDialogElement>(null)

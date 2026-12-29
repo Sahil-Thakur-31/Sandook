@@ -2,11 +2,13 @@ package app.gharbook;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.MediaStore;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.ValueCallback;
@@ -17,6 +19,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import java.io.ByteArrayInputStream;
+import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
 import java.util.HashMap;
@@ -28,12 +31,12 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
   /** An address Google reserves for apps, so it never belongs to a real site. */
   static final String HOST = "appassets.androidplatform.net";
-  WebView web; volatile boolean keyboard; private Bridge bridge; private volatile long seen = Widgets.changes; private ValueCallback<Uri[]> picking;
+  WebView web; volatile boolean keyboard; Lock lock; private Bridge bridge; private volatile long seen = Widgets.changes; private ValueCallback<Uri[]> picking;
 
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
     if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
-    web = new WebView(this); bridge = new Bridge(this); show();
+    web = new WebView(this); bridge = new Bridge(this); lock = new Lock(this); show();
     // The page asks for this whenever its height changes, to keep the bottom bar under the keyboard.
     getWindow().getDecorView().setOnApplyWindowInsetsListener((v, i) -> {
       boolean open = i.getInsets(WindowInsets.Type.ime()).bottom > 0;
@@ -72,6 +75,8 @@ public class MainActivity extends Activity {
   protected String address() { String go = route(getIntent()); return "https://" + HOST + "/" + (go == null ? "" : "#/" + go); }
   protected void show() { web.setBackgroundColor(getColor(R.color.page)); setContentView(web); }
   @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); String go = route(i); if (go != null) web.evaluateJavascript("location.hash = " + JSONObject.quote("#/" + go), null); }
+  @Override protected void onStart() { super.onStart(); lock.start(); }
+  @Override protected void onStop() { lock.stop(); super.onStop(); }
   /** Something was saved from a widget while this page was in the background. */
   @Override protected void onResume() { super.onResume(); if (seen != Widgets.changes) { saw(); web.evaluateJavascript("window.gharbookRefresh && gharbookRefresh()", null); } }
   void saw() { seen = Widgets.changes; }
@@ -86,6 +91,8 @@ public class MainActivity extends Activity {
         return reply(200, m[0], m.length > 1 ? m[1] : null, new FileInputStream(bridge.document(p.get(1))));
       }
       if (p.size() == 3 && p.get(0).equals("pdf")) return reply(200, "image/png", null, new ByteArrayInputStream(bridge.pdfPage(p.get(1), Integer.parseInt(p.get(2)))));
+      // The photo that was just taken. The page saves it like any other file.
+      if (p.size() == 1 && p.get(0).equals("shot.jpg")) return reply(200, "image/jpeg", null, new FileInputStream(photo(this)));
       String path = p.isEmpty() ? "index.html" : String.join("/", p), ext = path.substring(path.lastIndexOf('.') + 1);
       String type = ext.equals("html") ? "text/html" : ext.equals("js") ? "text/javascript" : ext.equals("css") ? "text/css" : ext.equals("svg") ? "image/svg+xml" : ext.equals("woff2") ? "font/woff2" : ext.equals("woff") ? "font/woff" : "application/octet-stream";
       return reply(200, type, type.startsWith("text/") ? "utf-8" : null, getAssets().open("www/" + path));
@@ -100,12 +107,28 @@ public class MainActivity extends Activity {
 
   /** Shows a message in the page's own style. */
   void say(String text, boolean bad) { runOnUiThread(() -> web.evaluateJavascript("dispatchEvent(new CustomEvent('gharbook-toast', { detail: { text: " + JSONObject.quote(text) + ", bad: " + bad + " } }))", null)); }
+  /** Tells the page something as an event. The detail is JavaScript, so only fixed words and numbers go in. */
+  void tell(String event, String detail) { runOnUiThread(() -> web.evaluateJavascript("dispatchEvent(new CustomEvent('" + event + "', { detail: " + detail + " }))", null)); }
+
+  /** The camera app writes the photo to one file in the cache. The answer reaches the page as a gharbook-photo event. */
+  static File photo(Context c) { return new File(c.getCacheDir(), "camera/photo.jpg"); }
+  void photograph() {
+    if (lock.covered()) { lock.then = this::photograph; return; }
+    File f = photo(this); f.getParentFile().mkdirs(); f.delete();
+    Uri u = new Uri.Builder().scheme("content").authority(getPackageName() + ".files").appendPath("photo.jpg").build();
+    Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, u).addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION); i.setClipData(ClipData.newRawUri("", u));
+    try { startActivityForResult(i, 2); } catch (ActivityNotFoundException e) { say("No camera app was found on this phone", true); tell("gharbook-photo", "false"); }
+  }
+  void askToNotify() { getSharedPreferences("remind", MODE_PRIVATE).edit().putBoolean("asked", true).apply(); requestPermissions(new String[] { android.Manifest.permission.POST_NOTIFICATIONS }, 3); }
+  @Override public void onRequestPermissionsResult(int code, String[] names, int[] got) { super.onRequestPermissionsResult(code, names, got); if (code == 3) tell("gharbook-notify", String.valueOf(Reminders.allowed(this))); }
+
   void bars(boolean dark) {
-    getWindow().setStatusBarColor(dark ? 0xFF0E1120 : 0xFFF2F4FB); getWindow().setNavigationBarColor(dark ? 0xFF151929 : 0xFFFFFFFF);
+    getWindow().setStatusBarColor(dark ? 0xFF0D1412 : 0xFFF3F6F4); getWindow().setNavigationBarColor(dark ? 0xFF141C19 : 0xFFFFFFFF);
     int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
     getWindow().getInsetsController().setSystemBarsAppearance(dark ? 0 : light, light);
   }
   @Override protected void onActivityResult(int code, int result, Intent data) {
+    if (code == 2) tell("gharbook-photo", String.valueOf(result == RESULT_OK && photo(this).length() > 0));
     if (code != 1 || picking == null) return;
     Uri[] out = null;
     if (result == RESULT_OK && data != null) {
@@ -115,6 +138,7 @@ public class MainActivity extends Activity {
     picking.onReceiveValue(out); picking = null;
   }
   @Override public void onBackPressed() {
+    if (lock.covered()) { moveTaskToBack(true); return; }
     web.evaluateJavascript("!!(window.gharbookBack && gharbookBack())", used -> { if ("true".equals(used)) return; if (web.canGoBack()) web.goBack(); else moveTaskToBack(true); });
   }
   @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }

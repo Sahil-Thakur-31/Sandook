@@ -1,17 +1,18 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { addDays, iso, makeIndex, type Index, type Settings } from '../shared/logic.ts'
-import type { Rec, RecordType } from '../shared/schema.ts'
+import { addDays, iso, makeIndex, putBack, type Change, type Index, type Settings } from '../shared/logic.ts'
+import type { Pick } from '../shared/merge.ts'
+import type { Op, Rec } from '../shared/schema.ts'
+import type { Preview } from '../server/store.ts'
 import { turnPage } from './motion.ts'
 
 /** True inside the Android app, where everything is stored on the phone itself. */
 export const PHONE = import.meta.env.MODE === 'phone'
 export const DEVICE = PHONE ? 'phone' : 'computer'
 export type HistoryRow = { at: string; record: string; field: string; from: unknown; to: unknown }
-export type State = { ready: boolean; failed: string | null; records: Rec[]; settings: Settings; history: HistoryRow[]; backups: { name: string; size: number; at: string }[]; dir: string }
-export type Op = { op: 'create'; type: RecordType; id?: string; parent?: string | null; data: Record<string, unknown> } | { op: 'update'; id: string; data: Record<string, unknown> } | { op: 'delete' | 'restore' | 'purge'; id: string }
-export class ApiError extends Error { fields: Record<string, string>; constructor(m: string, fields: Record<string, string> = {}) { super(m); this.fields = fields } }
+export type State = { ready: boolean; failed: string | null; records: Rec[]; settings: Settings; backups: { name: string; size: number; at: string }[]; dir: string }
+export class ApiError extends Error { fields: Record<string, string>; status: number; constructor(m: string, fields: Record<string, string> = {}, status = 0) { super(m); this.fields = fields; this.status = status } }
 
-let state: State = { ready: false, failed: null, records: [], settings: {}, history: [], backups: [], dir: '' }
+let state: State = { ready: false, failed: null, records: [], settings: {}, backups: [], dir: '' }
 const subs = new Set<() => void>()
 const set = (p: Partial<State>) => { state = { ...state, ...p }; subs.forEach(f => f()) }
 export const useApp = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f) }, () => state)
@@ -20,13 +21,15 @@ export const indexOf = (r: Rec[]) => { let ix = cache.get(r); if (!ix) cache.set
 export const useIx = () => indexOf(useApp().records)
 export const getIx = () => indexOf(state.records)
 
-async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function reach(path: string, init: RequestInit): Promise<Response> {
   let r: Response
   try { r = await fetch(path, { ...init, headers: { 'x-gharbook': '1', ...init.headers } }) } catch { throw new ApiError('Gharbook is not running. Start it again, then retry. Nothing on this page was saved.') }
-  const data = await r.json().catch(() => ({}))
-  if (!r.ok) throw new ApiError(data.error ?? 'Something went wrong', data.fields)
-  return data
+  if (!r.ok) { const data = await r.json().catch(() => ({})); throw new ApiError(data.error ?? 'Something went wrong', data.fields, r.status) }
+  return r
 }
+const call = async <T,>(path: string, init: RequestInit = {}): Promise<T> => (await reach(path, init)).json()
+const bytes = async (path: string, body: unknown) => (await reach(path, { method: 'POST', body: JSON.stringify(body) })).blob()
+const withPass = (pass?: string): RequestInit => pass ? { headers: { 'x-pass': encodeURIComponent(pass) } } : {}
 const merge = (changed: Rec[], purged: string[] = []) => {
   const m = new Map(state.records.map(r => [r.id, r]))
   for (const r of changed) m.set(r.id, r)
@@ -35,8 +38,8 @@ const merge = (changed: Rec[], purged: string[] = []) => {
 }
 export async function load() { try { set({ ...(await call<Omit<State, 'ready' | 'failed'>>('/api/state')), ready: true, failed: null }) } catch (e) { set({ failed: (e as Error).message }) } }
 export async function save(ops: Op[]) {
-  const r = await call<{ records: Rec[]; purged: string[]; history: HistoryRow[] }>('/api/batch', { method: 'POST', body: JSON.stringify({ ops }) })
-  set({ records: merge(r.records, r.purged), history: r.history })
+  const r = await call<{ records: Rec[]; purged: string[] }>('/api/batch', { method: 'POST', body: JSON.stringify({ ops }) })
+  set({ records: merge(r.records, r.purged) })
   return r.records
 }
 export async function saveSettings(s: Partial<Settings>) { set(await call<{ settings: Settings }>('/api/settings', { method: 'PUT', body: JSON.stringify(s) })) }
@@ -49,7 +52,12 @@ export async function upload(file: File | Blob, name: string, o: { document?: st
   return r
 }
 export const historyOf = (id: string) => call<HistoryRow[]>('/api/history/' + id)
-export const importZip = (f: File) => call<{ records: number; files: number; missing: number }>('/api/import', { method: 'POST', body: f })
+export const importZip = (f: File, pass?: string) => call<{ records: number; files: number; missing: number }>('/api/import', { method: 'POST', body: f, ...withPass(pass) })
+/** A full backup locked with a passphrase. */
+export const lockedBackup = (pass: string) => bytes('/api/backup', { pass })
+export const makeShare = (pick: string[] | null, pass: string, from: string) => bytes('/api/share', { pick, pass, from })
+export const openShare = (f: File, pass: string) => call<Preview>('/api/share/open', { method: 'POST', body: f, ...withPass(pass) })
+export const joinShare = (token: string, choices: Record<string, Pick>) => call<{ added: number; changed: number; trashed: number }>('/api/share/join', { method: 'POST', body: JSON.stringify({ token, choices }) })
 export const restoreBackup = (name: string) => call<{ records: number; files: number; missing: number }>('/api/restore', { method: 'POST', body: JSON.stringify({ name }) })
 
 // Small shared messages -------------------------------------------------------------------------
@@ -102,6 +110,10 @@ export const snooze = (key: string, today: string, days: number) => {
   const keep = Object.fromEntries(Object.entries(state.settings.snoozed ?? {}).filter(([, d]) => d > today))
   return attempt(saveSettings({ snoozed: { ...keep, [key]: addDays(today, days) } }), `Hidden for ${days} days`)
 }
+/** Saves a change that can be taken back, and says so. */
+export const apply = (c: Change) => save(c.ops).then(() => toast(c.say, { action: { label: 'Undo', run: () => void attempt(save(c.undo), 'Undone') } }))
 export function remove(r: Rec, then?: () => void) {
-  return attempt(save([{ op: 'delete', id: r.id }]).then(() => { then?.(); toast(`Moved to trash: ${r.title}`, { action: { label: 'Undo', run: () => void attempt(save([{ op: 'restore', id: r.id }]), 'Restored') } }) }))
+  // A payment or service that moved a due date gives it back.
+  const back = putBack(getIx(), r), again: Op[] = back.map(o => o.op === 'update' ? { op: 'update', id: o.id, data: Object.fromEntries(Object.keys(o.data).map(k => [k, getIx().byId.get(o.id)?.[k] ?? null])) } : o)
+  return attempt(save([...back, { op: 'delete', id: r.id }]).then(() => { then?.(); toast(`Moved to trash: ${r.title}${back.length ? '. The due date is back as it was' : ''}`, { action: { label: 'Undo', run: () => void attempt(save([{ op: 'restore', id: r.id }, ...again]), 'Restored') } }) }))
 }

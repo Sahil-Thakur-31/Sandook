@@ -3,7 +3,7 @@ import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Sea
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { addDays, calendar, calState, pasteCell, type CalState } from '../shared/logic.ts'
-import { DOC_GROUPS, type Field } from '../shared/schema.ts'
+import { DOC_GROUPS, DOC_TYPES, type Field } from '../shared/schema.ts'
 import { leavePop, NARROW, still } from './motion.ts'
 import { useIx, useToday } from './store.ts'
 import { Dialog, fmtDate, fmtTime, tone } from './ui.tsx'
@@ -52,7 +52,7 @@ function useOpenable() {
 // Dropdown ---------------------------------------------------------------------------------------
 export type Option = { value: string; label: string; group?: string }
 /** A field's choices. Document kinds come in groups. */
-export const optionsOf = (f: Field): Option[] => f.key === 'kind' && f.options!.includes('Admit card') ? Object.entries(DOC_GROUPS).flatMap(([group, o]) => o.map(x => ({ value: x, label: x, group }))) : f.options!.map(x => ({ value: x, label: x }))
+export const optionsOf = (f: Field): Option[] => f.key === 'kind' && f.options === DOC_TYPES ? Object.entries(DOC_GROUPS).flatMap(([group, o]) => o.map(x => ({ value: x, label: x, group }))) : f.options!.map(x => ({ value: x, label: x }))
 type SelectProps = { value: string; options: readonly (string | Option)[]; onChange: (v: string) => void; label: string; id?: string; placeholder?: string; empty?: string; dots?: boolean; className?: string; invalid?: boolean; describedBy?: string; named?: boolean }
 /** `label` names the list. Set `named` when a <label> on the page already names the field. `empty` adds a first row that clears the value. */
 export function Select({ value, options, onChange, label, id, placeholder, empty, dots, className = '', invalid, describedBy, named }: SelectProps) {

@@ -11,7 +11,7 @@ export function snapshot(ix: Index, settings: Settings, today: string) {
     due: cal.map(c => {
       // Only the oldest unpaid period of a bill can be ticked, because a payment always settles that one first.
       const f = finishOf(c), first = !seen.has(c.rec.id + c.label); seen.add(c.rec.id + c.label)
-      return { key: c.key, on: c.date, label: hide(c.rec, settings) ? 'Private' : c.label, title: hide(c.rec, settings) ? 'Reminder' : c.title, id: c.rec.id, act: f && first ? { label: f.label, ask: f.ask } : null, passes: calState({ ...c, date: '1000-01-01' }, today) === 'done' }
+      return { key: c.key, on: c.date, label: hide(c.rec, settings) ? 'Private' : c.label, title: hide(c.rec, settings) ? 'Reminder' : c.title, id: c.rec.id, act: f && first ? { label: f.label, ask: f.ask, key: f.key } : null, passes: calState({ ...c, date: '1000-01-01' }, today) === 'done' }
     }).filter(d => !(d.passes && d.on < today)).slice(0, 120),
   }
 }

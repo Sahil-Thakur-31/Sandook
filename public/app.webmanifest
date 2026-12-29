@@ -1,1 +1,1 @@
-{ "name": "Gharbook", "short_name": "Gharbook", "start_url": "/", "display": "standalone", "background_color": "#F2F4FB", "theme_color": "#3049e6", "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }] }
+{ "name": "Gharbook", "short_name": "Gharbook", "start_url": "/", "display": "standalone", "background_color": "#f3f6f4", "theme_color": "#0b6f5b", "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }] }

@@ -14,7 +14,7 @@ public class SheetActivity extends MainActivity {
   @Override protected String address() { return "https://" + HOST + "/?sheet=" + Uri.encode(at(getIntent())); }
   @Override protected void show() {
     // The dimmed home screen is there from the first moment. The page adds the form once it is ready.
-    FrameLayout f = new FrameLayout(this); f.setBackgroundColor(0x800C0F22); f.addView(web); setContentView(f);
+    FrameLayout f = new FrameLayout(this); f.setBackgroundColor(0x80081210); f.addView(web); setContentView(f);
     web.setBackgroundColor(Color.TRANSPARENT);
   }
   @Override void bars(boolean dark) { }
@@ -25,5 +25,5 @@ public class SheetActivity extends MainActivity {
       if ("true".equals(busy)) say("Save or close this form first", false); else { setIntent(i); web.loadUrl(address()); }
     });
   }
-  @Override public void onBackPressed() { web.evaluateJavascript("!!(window.gharbookBack && gharbookBack())", used -> { if (!"true".equals(used)) finish(); }); }
+  @Override public void onBackPressed() { if (lock.covered()) { finish(); return; } web.evaluateJavascript("!!(window.gharbookBack && gharbookBack())", used -> { if (!"true".equals(used)) finish(); }); }
 }

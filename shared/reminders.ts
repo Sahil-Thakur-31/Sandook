@@ -13,9 +13,10 @@ function worth(a: Alert, before: Map<string, Alert>, day: string) {
   const was = before.get(a.key), left = a.date ? daysBetween(day, a.date) : null
   return !was || was.level !== a.level || left === 0 || left === 1 || (left !== null && left < 0 && (left === -1 || left === -3 || left % 7 === 0))
 }
+const secret = (a: Alert, open: boolean) => !!a.rec && !open && !!(MODULES[a.rec.type].private || a.rec.only_me), PRIVATE = 'A private reminder'
 /** Health records and medicines are not named on the lock screen or in the list unless details are allowed. */
-const said = (a: Alert, open: boolean) => a.rec && !open && (MODULES[a.rec.type].private || a.rec.only_me) ? 'A private reminder' : `${a.title}. ${a.detail}`.replace(/\.$/, '')
-const say = (day: string, list: Alert[], open: boolean, when: string): Morning => ({ day, n: list.length, title: list.length === 1 ? (said(list[0], open).split('. ')[0]) : `${list.length} things ${when}`, lines: list.map(a => said(a, open)) })
+const said = (a: Alert, open: boolean) => secret(a, open) ? PRIVATE : `${a.title}. ${a.detail}`.replace(/\.$/, '')
+const say = (day: string, list: Alert[], open: boolean, when: string): Morning => ({ day, n: list.length, title: list.length === 1 ? secret(list[0], open) ? PRIVATE : list[0].title : `${list.length} things ${when}`, lines: list.map(a => said(a, open)) })
 
 export function reminders(ix: Index, settings: Settings, today: string, days = HORIZON): Reminders {
   const open = !!settings.widgets?.details, mornings: Morning[] = [], evenings: Morning[] = [], r = settings.remind ?? {}

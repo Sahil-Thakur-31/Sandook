@@ -128,11 +128,12 @@ test('reminders: one summary a morning, no nagging, and the evening before for w
   assert.deepEqual(r.mornings.map(m => m.day), ['2026-12-31', '2027-01-04', '2027-01-05', '2027-01-06', '2027-01-08', '2027-01-12', '2027-01-19']); assert.deepEqual(r.evenings.map(m => m.day), ['2027-01-04'])
   assert.equal(r.mornings.at(-1)!.title, 'Open Gharbook to keep reminders coming')
   assert.equal(reminders(at(b), {}, T).mornings.length, 0)
+  const f = rec('health', { title: 'Dr. Rao visit', follow_up: '2026-12-30' }), one = reminders(at(f), { ...s, widgets: { details: true } }, T).mornings[0]; assert.ok(one.title.includes('Dr. Rao visit'), one.title); assert.ok(one.lines[0].startsWith(one.title))
   const m = rec('medicine', { title: 'Metformin', runs_out: '2026-12-30', only_me: true }); assert.ok(!JSON.stringify(reminders(at(m), s, T)).includes('Metformin')); assert.ok(JSON.stringify(reminders(at(m), { ...s, widgets: { details: true } }, T)).includes('Metformin'))
 })
 test('widget: a tick is one change, and a tick that no longer fits does nothing', () => {
   const b = rec('bill', { title: 'Rent', next_due: '2026-11-30', every: 'Every month', amount: 10 }), v = rec('bill', { title: 'Power', next_due: '2027-01-02', varies: true }), ix = at(b, v), s = snapshot(ix, {}, T)
-  assert.deepEqual(s.due.map(d => [d.on, d.act]), [['2026-11-30', { label: 'Paid', ask: false }], ['2027-01-02', { label: 'Paid', ask: true }]])
+  assert.deepEqual(s.due.map(d => [d.on, d.act]), [['2026-11-30', { label: 'Paid', ask: false, key: 'next_due' }], ['2027-01-02', { label: 'Paid', ask: true, key: 'next_due' }]])
   const t = { key: s.due[0].key, day: T }, [b2] = apply([b], tapped(ix, t)!.ops); assert.equal(b2.next_due, '2026-12-30'); assert.equal(tapped(at(b2), t), null); assert.equal(tapped(ix, { key: s.due.at(-1)!.key, day: T }), null)
   assert.deepEqual(JSON.parse(JSON.stringify(s)), s)
 })

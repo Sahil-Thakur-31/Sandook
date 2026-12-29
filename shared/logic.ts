@@ -2,7 +2,7 @@
 import { next, addMonths, periodName, periods } from './repeat.ts'
 import { CLAIM_CLOSED, isDate, MODULES, OVER, type Field, type Op, type Rec, type RecordType } from './schema.ts'
 
-export type Settings = { home?: { name?: string; address?: string }; snoozed?: Record<string, string>; theme?: 'light' | 'dark' | 'system'; last_export?: string; widgets?: { details?: boolean }; remind?: { on?: boolean; at?: string; evening?: boolean }; lock?: { on?: boolean } }
+export type Settings = { home?: { name?: string; address?: string }; snoozed?: Record<string, string>; theme?: 'light' | 'dark' | 'system'; last_export?: string; widgets?: { details?: boolean }; remind?: { on?: boolean; at?: string; evening?: boolean } }
 
 // Dates ----------------------------------------------------------------------------------------
 export const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -201,7 +201,11 @@ export const unpaid = (r: Rec, today: string) => r.next_due ? periods(r.next_due
 // What needs attention ---------------------------------------------------------------------------
 export type Alert = { key: string; level: 'now' | 'soon' | 'tidy'; title: string; detail: string; rec?: Rec; go?: string; date?: string; act?: Finish; /** Can also be told the evening before. */ critical?: boolean }
 const inDays = (n: number) => n === 0 ? 'today' : n === 1 ? 'tomorrow' : n === -1 ? 'yesterday' : n < 0 ? `${-n} days ago` : `in ${n} days`
-export const relative = (today: string, d: string) => inDays(daysBetween(today, d))
+/** Like inDays, but in months or years when it is far away. */
+export function relative(today: string, d: string) {
+  const n = daysBetween(today, d), far = Math.abs(n), say = far >= 730 ? `${Math.round(far / 365.25)} years` : `${Math.round(far / 30.44)} months`
+  return far < 90 ? inDays(n) : n < 0 ? `${say} ago` : `in ${say}`
+}
 const cap = (s: string) => s.replace(/^./, m => m.toUpperCase())
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 export const shortDate = (d: string) => `${+d.slice(8)} ${MON[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}`

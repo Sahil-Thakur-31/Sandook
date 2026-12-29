@@ -17,6 +17,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import java.io.ByteArrayOutputStream;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -24,15 +25,31 @@ import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 import org.json.JSONArray;
+import org.json.JSONObject;
 
-/** Checks for the widgets. Only built into the test app (npm run phone -- --test), never into the real one. */
+/** Checks for the widgets and reminders. Only built into the test app (npm run phone -- --test), never into the real one. */
 public class Checks {
   private static AppWidgetHost host; private static final Map<String, AppWidgetHostView> placed = new HashMap<>();
 
   static Object run(MainActivity a, String what, JSONArray x) throws Exception {
     switch (what) {
       case "widgetShot": return on(a, () -> shot(a, x.getString(0), x.getInt(1), x.getInt(2), x.getBoolean(3)));
-      case "widgetAct": a.sendBroadcast(new Intent(a, Widgets.Act.class).putExtra("do", x.getString(0)).putExtra("arg", x.getString(1))); return null;
+      case "widgetAct": a.sendBroadcast(new Intent(a, Widgets.Act.class).putExtra("key", x.getString(0))); return null;
+      // Reminders at a made-up time, so a week can be checked in a moment. Each step is [what, time, json?].
+      case "remind": {
+        JSONArray out = new JSONArray(), steps = x.getJSONArray(0); a.getSharedPreferences("remind", 0).edit().remove("morning").remove("evening").commit();
+        for (int i = 0; i < steps.length(); i++) {
+          JSONArray s = steps.getJSONArray(i); LocalDateTime now = LocalDateTime.parse(s.getString(1)); String w = s.getString(0);
+          if (w.equals("save")) { Reminders.save(a, s.getString(2), now); out.put("saved"); }
+          else if (w.equals("next")) out.put(String.valueOf(Reminders.next(a, now)));
+          else { JSONObject m = Reminders.due(a, w.equals("evening"), now); out.put(m == null ? "nothing" : m.getString("title") + " | " + m.getJSONArray("lines").join(" | ")); }
+        }
+        return out;
+      }
+      case "notice": { android.app.Notification n = Reminders.build(a, 9, x.getJSONObject(0)); return new JSONArray().put(n.extras.getCharSequence("android.title")).put(n.extras.getCharSequence("android.text")).put(n.visibility).put(n.publicVersion.extras.getCharSequence("android.title")); }
+      case "wake": a.sendBroadcast(new Intent(a, Reminders.Wake.class).setAction(x.getString(0))); return null;
+      case "forget": a.getSharedPreferences("remind", 0).edit().putString("morning", x.getString(0)).commit(); return null;
+      case "shown": { JSONArray out = new JSONArray(); for (android.service.notification.StatusBarNotification n : a.getSystemService(android.app.NotificationManager.class).getActiveNotifications()) out.put(n.getId() + ": " + n.getNotification().extras.getCharSequence("android.title")); return out; }
       case "sheet": a.startActivity(SheetActivity.to(a, x.getString(0))); return null;
       // Needs: adb shell appwidget grantbind --package app.gharbook.test --user 0
       case "hostPlace": return on(a, () -> place(a, x.getString(0), x.getInt(1), x.getInt(2)));
@@ -50,7 +67,7 @@ public class Checks {
   private static String shot(MainActivity a, String name, int w, int h, boolean dark) throws Exception {
     Configuration g = new Configuration(a.getResources().getConfiguration()); g.uiMode = (g.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | (dark ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO);
     Context c = a.createConfigurationContext(g); float k = c.getResources().getDisplayMetrics().density; int W = Math.round(w * k), H = Math.round(h * k);
-    View v = Widgets.make(Class.forName("app.gharbook.Widgets$" + name)).draw(c, new Widgets.Data(c), 0, w, h).apply(c, new FrameLayout(c));
+    View v = Widgets.make(Class.forName("app.gharbook.Widgets$" + name)).drawSafely(c, new Widgets.Data(c), w, h).apply(c, new FrameLayout(c));
     v.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY)); v.layout(0, 0, W, H); return picture(v, W, H);
   }
   /** Places a real widget the way a home screen does, in a window of the test app. */

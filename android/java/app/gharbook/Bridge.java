@@ -34,6 +34,7 @@ public class Bridge {
   private final java.util.List<SQLiteDatabase> dbs = new java.util.ArrayList<>();
   private MessageDigest sha;
   private OutputStream saving; private Uri savingTo; private String savingType, savingName;
+  private File sending; private OutputStream sendingTo;
 
   Bridge(MainActivity app) { this.app = app; root = root(app); }
   static File root(Context c) { return new File(c.getFilesDir(), "data"); }
@@ -90,7 +91,17 @@ public class Bridge {
       case "widgets": Widgets.save(app, a.getString(0)); return null;
       case "widgetTaps": return Widgets.taps(app);
       case "widgetTapsDone": Widgets.tapsDone(app, a.getInt(0)); return null;
-      case "studySaved": Widgets.studySaved(app); return null;
+      case "reminders": Reminders.save(app, a.getString(0), java.time.LocalDateTime.now()); return null;
+      case "remindTest": Reminders.test(app); return null;
+      case "notifyState": {
+        boolean given = app.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED, asked = app.getSharedPreferences("remind", Context.MODE_PRIVATE).getBoolean("asked", false);
+        return new JSONObject().put("allowed", Reminders.allowed(app)).put("canAsk", !given && (!asked || app.shouldShowRequestPermissionRationale(android.Manifest.permission.POST_NOTIFICATIONS)));
+      }
+      case "notifyAsk": app.runOnUiThread(app::askToNotify); return null;
+      case "notifySettings": app.startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, app.getPackageName())); return null;
+      case "lockState": return new JSONObject().put("on", Lock.on(app)).put("ready", Lock.ready(app));
+      case "lockSet": app.runOnUiThread(() -> app.lock.set(a.optBoolean(0))); return null;
+      case "photo": app.runOnUiThread(app::photograph); return null;
       case "pinWidget": return Widgets.pin(app, a.getString(0));
       case "sheetReady": return null;
       case "sheetClose": app.runOnUiThread(app::finish); return null;
@@ -113,6 +124,13 @@ public class Bridge {
         app.say("Saved in Downloads/Gharbook: " + savingName, false);
         return null;
       }
+      case "sendStart": {
+        File dir = sendFolder(app), f = new File(dir, a.getString(0)); dir.mkdirs(); File[] old = dir.listFiles(); if (old != null) for (File x : old) x.delete();
+        if (!f.getCanonicalFile().getParentFile().equals(dir.getCanonicalFile())) throw new IOException("Not a file name");
+        sending = f; sendingTo = new FileOutputStream(f); return null;
+      }
+      case "sendChunk": sendingTo.write(Base64.decode(a.getString(0), Base64.DEFAULT)); return null;
+      case "sendEnd": sendingTo.close(); send(sending); return null;
       default: throw new IllegalArgumentException("Unknown request " + name);
     }
   }
@@ -174,5 +192,12 @@ public class Bridge {
     try { app.startActivity(i); } catch (ActivityNotFoundException e) { throw new IOException("No calendar app was found on this phone"); }
   }
   static File calendarFile(Context c) { return new File(c.getCacheDir(), "calendar/gharbook.ics"); }
+  static File sendFolder(Context c) { return new File(c.getCacheDir(), "send"); }
+  /** Opens Android's list of apps to send a file with. The copy stays in the cache until the next one is sent. */
+  private void send(File f) {
+    Uri u = new Uri.Builder().scheme("content").authority(app.getPackageName() + ".files").appendPath("send").appendPath(f.getName()).build();
+    Intent i = new Intent(Intent.ACTION_SEND).setType("application/octet-stream").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); i.setClipData(android.content.ClipData.newRawUri(f.getName(), u));
+    app.runOnUiThread(() -> app.startActivity(Intent.createChooser(i, null)));
+  }
   private void view(Uri u, String type) { app.startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(u, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); }
 }

@@ -1,7 +1,8 @@
 # Gharbook
 
-A private place for everything about your exams, education, learning and career, with the files attached.
-It runs on your own computer. No account, no cloud.
+A private place for the things a home has to keep track of: appliances and warranties, repairs, bills, insurance and
+claims, vehicles, health records, medicines, contacts and the papers for all of them.
+It runs on your own computer and phone. No account, no cloud.
 
 ## Start it
 
@@ -11,23 +12,32 @@ use the app. To give it its own window, choose "Install Gharbook" in the Chrome 
 ## Your data
 
 Everything is in the `data` folder: `gharbook.db` (records), `files` (your documents, readable names) and
-`backups` (one copy a day). It is not encrypted and git ignores it.
+`backups` (one copy a day). It is not encrypted on the computer, and git ignores it.
 
-- **Back up:** Settings > Download full backup. Keep the zip on another drive.
-- **Move to another computer:** copy this whole folder, or restore the zip in Settings there.
-- **Reminders:** the app cannot remind you while closed. On the calendar page, tick the dates you want and add them to your
-  calendar app (phone), or export them as a file (computer).
+- **Back up:** Settings > Backup. A backup with a passphrase opens only in Gharbook. A plain zip can be read by anyone.
+  A forgotten passphrase cannot be recovered.
+- **Move to another computer:** copy this whole folder, or restore the backup in Settings there.
+- **Emergency page:** blood groups, allergies, doctors, claim phones and policy numbers on one page. Print it.
+
+## Sharing with family
+
+Each phone and computer has its own records. **Share with family** makes one file, locked with a passphrase, that you
+send any way you like. The other person opens it in their Gharbook, sees what would change, and adds it to their own.
+Newer changes replace older ones. When both of you changed the same thing, it asks which is right.
+Records marked "Only me" are never put in the file.
 
 ## On an Android phone
 
-The phone app works on its own, offline. It needs Android 14 or newer. It has no internet permission, and its records
-are separate from the ones on this computer. To move them, download a full backup on one and restore it on the other:
-restoring replaces what is there. Removing the app removes its records unless you choose to keep them.
+The phone app works on its own, offline. It needs Android 14 or newer. It has no internet permission.
+Removing the app removes its records unless you choose to keep them.
 
-**Home screen widgets:** next exam, today, calendar, quick add, study timer, revision and job search. Add them from
-Settings > Home screen widgets, or press and hold the home screen. What you tick off on a widget is kept and written to
-your records the next time any part of the app opens. The drawing is in `android/java/app/gharbook/Widgets.java`, what
-they show in `shared/widgets.ts`, and the pop-up windows in `src/sheet.tsx`.
+- **Reminders:** one message in the morning, only on days when something is due. They also come when the app is closed
+  and after a restart. The app plans 90 days ahead, so open it at least that often. Some phones stop apps in the
+  background: if the test message does not arrive, allow Gharbook in the phone's battery settings.
+- **App lock:** fingerprint, face or phone PIN. It hides the records from someone holding the unlocked phone. It does
+  not encrypt them further than Android itself does.
+- **Widgets:** what is due, and quick add. A tick on the widget is kept and written to your records the next time any
+  part of the app opens.
 
 To install or update it, connect the phone with USB debugging on and run `npm run phone`. Updates keep the records.
 `android/key` signs the updates. Keep a private copy: without it, an update needs the old app removed first.
@@ -44,7 +54,10 @@ To install or update it, connect the phone with USB debugging on and run `npm ru
 
 `GHARBOOK_DATA` and `GHARBOOK_PORT` change the data folder and port.
 
-To add a field, add one line in `shared/schema.ts`. Forms, lists, search, validation and CSV pick it up.
-Exam facts and upload sizes are in `shared/library.ts`, each with its source. Update them every cycle.
+- To add a field, add one line in `shared/schema.ts`. Forms, lists, search, validation, reminders and CSV pick it up.
+- Repeating dates are in `shared/repeat.ts`, reminders in `shared/reminders.ts`, merging in `shared/merge.ts`.
+- `server/routes.ts` answers every request, on the computer and inside the phone app.
+- The Android side is in `android/java`. `Reminders.java` sends the messages, `Lock.java` is the app lock.
+- The emergency numbers are in `src/emergency.tsx`, each with its source and the date it was checked.
 
-See [docs/PLAN.md](docs/PLAN.md) for the design and [docs/RESEARCH.md](docs/RESEARCH.md) for the sources.
+See [docs/PLAN.md](docs/PLAN.md) for the design.

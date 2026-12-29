@@ -95,7 +95,7 @@ export class Store {
     return rows.map(h => ({ at: h.at, record: h.record, field: h.field, from: JSON.parse(h.from ?? 'null'), to: JSON.parse(h.to ?? 'null') }))
   }
   setSettings(values: Record<string, unknown>) {
-    const allowed = ['home', 'snoozed', 'theme', 'last_export', 'widgets', 'remind', 'lock']
+    const allowed = ['home', 'snoozed', 'theme', 'last_export', 'widgets', 'remind']
     this.tx(() => { for (const [k, v] of Object.entries(values)) { if (!allowed.includes(k)) throw new Bad(`Unknown setting ${k}`); this.db.prepare('INSERT INTO settings VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(k, JSON.stringify(v ?? null)) } })
   }
 

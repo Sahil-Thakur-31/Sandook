@@ -1,54 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <color name="w_bg">#FFFFFF</color>
-  <color name="w_sunk">#F0F2FB</color>
-  <color name="w_ink">#141A33</color>
-  <color name="w_soft">#565D7A</color>
-  <color name="w_line">#E4E7F3</color>
-  <color name="w_pen">#3049E6</color>
-  <color name="w_on_pen">#FFFFFF</color>
-  <color name="w_wash">#E8ECFF</color>
-  <color name="w_accent">#3049E6</color>
-  <color name="s_late">#D03B3B</color>
-  <color name="s_now">#EDA100</color>
-  <color name="s_next">#3049E6</color>
-  <color name="s_maybe">#7B829E</color>
-  <color name="s_done">#0F8A5F</color>
-  <color name="on_now">#0E1120</color>
-  <color name="w_far">#8A90AB</color>
+  <color name="w_ink">#14211d</color>
+  <color name="w_soft">#54635d</color>
+  <color name="w_line">#e2e9e5</color>
+  <color name="w_pen">#0b6f5b</color>
+  <color name="w_wash">#dcf2ec</color>
+  <color name="w_accent">#0b6f5b</color>
   <color name="on_s">#FFFFFF</color>
+  <color name="s_done">#0F8A5F</color>
+  <color name="w_far">#76867f</color>
   <color name="t_late">#B3261E</color>
   <color name="t_now">#8A5200</color>
   <color name="t_next">#2A4BAD</color>
-  <color name="t_maybe">#565D7A</color>
   <color name="t_done">#0A6B38</color>
   <color name="b_late">#FDEAE8</color>
   <color name="b_now">#FDF0D6</color>
-  <color name="b_next">#E8ECFF</color>
+  <color name="b_next">#E6ECFF</color>
   <color name="b_done">#DEF5E7</color>
-  <color name="a_exams">#CC2560</color>
-  <color name="a_exams_bg">#FDE9F0</color>
-  <color name="a_learning">#077A66</color>
-  <color name="a_learning_bg">#DCF5EE</color>
-  <color name="a_career">#B54A06</color>
-  <color name="a_career_bg">#FFEDDF</color>
+  <color name="a_home">#2a55c9</color>
+  <color name="a_home_bg">#e6ecff</color>
+  <color name="a_money">#B54A06</color>
+  <color name="a_money_bg">#FFEDDF</color>
+  <color name="a_people">#CC2560</color>
+  <color name="a_people_bg">#FDE9F0</color>
   <color name="a_vault">#7440D6</color>
   <color name="a_vault_bg">#F0E9FE</color>
-  <string name="w_next">Next exam</string><string name="w_next_is">Days left, reporting time and your admit card</string>
-  <string name="w_today">Today</string><string name="w_today_is">What is due and overdue. Tick things off from here</string>
-  <string name="w_month">Calendar</string><string name="w_month_is">The month, with the number of events on each day</string>
-  <string name="w_add">Quick add</string><string name="w_add_is">Open any form without opening the app</string>
-  <string name="w_study">Study timer</string><string name="w_study_is">Time a session and see your week</string>
-  <string name="w_revise">Revision</string><string name="w_revise_is">The next topic to revise, graded in one tap</string>
-  <string name="w_jobs">Job search</string><string name="w_jobs_is">Applications in play and what comes next</string>
+  <string name="w_due">What is due</string><string name="w_due_is">Bills, papers and warranties, late first. Tick them off from here</string>
+  <string name="w_add">Quick add</string><string name="w_add_is">Photograph a bill, mark one paid, note a repair</string>
+  <string name="locked">Gharbook is locked</string><string name="unlock">Unlock</string>
   <style name="Sheet" parent="App">
     <item name="android:windowIsTranslucent">true</item><item name="android:windowBackground">@android:color/transparent</item><item name="android:windowDisablePreview">true</item>
-    <item name="android:statusBarColor">#800C0F22</item><item name="android:navigationBarColor">#800C0F22</item><item name="android:windowLightStatusBar">false</item><item name="android:windowLightNavigationBar">false</item>
+    <item name="android:statusBarColor">#80081210</item><item name="android:navigationBarColor">#80081210</item><item name="android:windowLightStatusBar">false</item><item name="android:windowLightNavigationBar">false</item>
     <item name="android:windowAnimationStyle">@style/SheetMove</item>
   </style>
   <style name="SheetMove"><item name="android:windowEnterAnimation">@android:anim/fade_in</item><item name="android:windowExitAnimation">@android:anim/fade_out</item><item name="android:activityOpenEnterAnimation">@android:anim/fade_in</item><item name="android:activityCloseExitAnimation">@android:anim/fade_out</item><item name="android:taskOpenEnterAnimation">@android:anim/fade_in</item><item name="android:taskCloseExitAnimation">@android:anim/fade_out</item></style>
   <style name="WText"><item name="android:fontFamily">sans-serif</item><item name="android:includeFontPadding">false</item><item name="android:textColor">@color/w_ink</item><item name="android:maxLines">1</item><item name="android:ellipsize">end</item></style>
   <style name="WBold" parent="WText"><item name="android:fontFamily">sans-serif-medium</item><item name="android:textStyle">bold</item></style>
   <style name="WSoft" parent="WText"><item name="android:textColor">@color/w_soft</item><item name="android:textSize">12sp</item></style>
-  <style name="WButton" parent="WBold"><item name="android:textSize">14sp</item><item name="android:gravity">center</item><item name="android:minHeight">40dp</item><item name="android:paddingStart">14dp</item><item name="android:paddingEnd">14dp</item><item name="android:background">@drawable/w_btn</item></style>
 </resources>

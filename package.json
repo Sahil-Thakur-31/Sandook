@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Private, local-first tracker for exams, education, learning and career",
+  "description": "Private, local-first home and family records: things, warranties, bills, insurance, vehicles, health and papers",
   "scripts": {
     "start": "node server/main.ts",
     "dev": "node server/main.ts --dev",

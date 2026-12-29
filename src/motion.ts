@@ -97,21 +97,6 @@ export function useSeen<T extends Element>() {
   return [ref, seen] as const
 }
 
-let px = 0, py = 0
-addEventListener('pointerdown', e => { px = e.clientX; py = e.clientY }, { capture: true, passive: true })
-/** Answer-sheet bubbles fly out from the last place touched. For finishing something. */
-export function celebrate() {
-  if (still()) return
-  const box = document.createElement('div'); box.className = 'burst'; box.inert = true; box.style.left = `${px || innerWidth / 2}px`; box.style.top = `${py || innerHeight / 2}px`
-  const n = 18; let left = n
-  for (let i = 0; i < n; i++) {
-    const b = document.createElement('i'), a = (i / n) * Math.PI * 2 + Math.random() * .5, d = 46 + Math.random() * 78, x = Math.cos(a) * d, y = Math.sin(a) * d
-    b.className = `c${i % 5} ${i % 2 ? 'ring' : ''}`; box.append(b)
-    b.animate([{ transform: 'translate(0, 0) scale(.2)', opacity: 1 }, { transform: `translate(${x}px, ${y - 22}px) scale(1)`, opacity: 1, offset: .45 }, { transform: `translate(${x * 1.15}px, ${y + 70}px) scale(.3)`, opacity: 0 }], { duration: 850 + Math.random() * 350, easing: 'cubic-bezier(.15, .75, .4, 1)', fill: 'both' }).onfinish = () => { if (!--left) box.remove() }
-  }
-  document.body.append(box)
-}
-
 /** Changes the page. Going deeper slides one way and coming back the other; a record's icon travels between its row and its page. */
 export function turnPage(from: string, to: string, kind: 'forward' | 'back' | 'side', swap: () => void) {
   document.documentElement.dataset.nav = kind

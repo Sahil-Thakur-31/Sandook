@@ -2,7 +2,8 @@
 <!-- public/icon.svg, scaled into the safe area of an adaptive icon. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
   <group android:translateX="22" android:translateY="22">
-    <path android:strokeColor="#c3ccff" android:strokeWidth="3" android:pathData="M12,19a7,7 0,1 0,14 0a7,7 0,1 0,-14 0M38,19a7,7 0,1 0,14 0a7,7 0,1 0,-14 0M12,45a7,7 0,1 0,14 0a7,7 0,1 0,-14 0M19,26v12M26,45h10" />
-    <path android:fillColor="#FFFFFF" android:pathData="M36.5,45a8.5,8.5 0,1 0,17 0a8.5,8.5 0,1 0,-17 0" />
+    <path android:strokeColor="#b9e6da" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M18,33v15a3,3 0,0 0,3 3h22a3,3 0,0 0,3 -3V33" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M12,31L32,13l20,18" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="3.5" android:strokeLineCap="round" android:pathData="M26,36h12M26,43h8" />
   </group>
 </vector>
