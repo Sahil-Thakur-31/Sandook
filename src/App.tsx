@@ -41,7 +41,9 @@ function Page({ route }: { route: string }) {
 export function App() {
   const app = useApp(), route = useRoute(), ix = useIx(), { form, preview, act } = useOpen(), [sheet, setSheet] = useState<'' | 'find' | 'add' | 'all'>(''), [title, setTitle] = useState(''), [drop, setDrop] = useState(false), main = useRef<HTMLElement>(null)
   useEffect(() => { void load() }, [])
-  useEffect(() => { setSheet(''); (document.activeElement as HTMLElement | null)?.blur?.(); const h = main.current?.querySelector('h1')?.textContent ?? ''; setTitle(h); document.title = route && h ? `${h} · Gharbook` : 'Gharbook' }, [route, app.ready])
+  useEffect(() => { setSheet(''); (document.activeElement as HTMLElement | null)?.blur?.() }, [route, app.ready])
+  // The first page of an empty app has a welcome instead of a heading.
+  useEffect(() => { const h = main.current?.querySelector('.head h1')?.textContent ?? ''; setTitle(h || 'Gharbook'); document.title = route && h ? `${h} · Gharbook` : 'Gharbook' }, [route, app.ready, app.records, app.settings])
   useEffect(() => { const t = app.settings.theme; if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme }, [app.settings.theme])
   useEffect(() => {
     let depth = 0; const files = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files'), end = () => { depth = 0; setDrop(false) }
@@ -57,7 +59,7 @@ export function App() {
   const close = () => setSheet(''), deep = route.startsWith('r/')
   return <div className="app" data-area={areaAt(here)}>
     {!PHONE && <a className="skip" href="#main" onClick={e => { e.preventDefault(); main.current?.focus() }}>Skip to content</a>}
-    <div className="topbar">{deep ? <a className="iconlink" aria-label={rec ? `Back to ${MODULES[rootOf(ix, rec).type].plural}` : 'Back'} href={link(rec ? here : '')} onClick={e => { if (cameFromHere()) { e.preventDefault(); history.back() } }}><ArrowLeft size={21} /></a> : <a className="iconlink" aria-label="Today" href="#/"><img src="/icon.svg" alt="" width={26} height={26} /></a>}<strong aria-hidden>{title}</strong><button type="button" className="icon" aria-label="Search" onClick={() => setSheet('find')}><Search size={20} /></button></div>
+    <div className={deep ? 'topbar' : 'topbar titled'}>{deep ? <a className="iconlink" aria-label={rec ? `Back to ${MODULES[rootOf(ix, rec).type].plural}` : 'Back'} href={link(rec ? here : '')} onClick={e => { if (cameFromHere()) { e.preventDefault(); history.back() } }}><ArrowLeft size={21} /></a> : <a className="iconlink" aria-label="Today" href="#/"><img src="/icon.svg" alt="" width={26} height={26} /></a>}<strong aria-hidden>{title}</strong><button type="button" className="icon" aria-label="Search" onClick={() => setSheet('find')}><Search size={20} /></button></div>
     <Side here={here} onFind={() => setSheet('find')} onAdd={() => setSheet('add')} />
     <main id="main" ref={main} tabIndex={-1}><Page route={route} /></main>
     <Tabs here={here} open={sheet} onAdd={() => setSheet('add')} onAll={() => setSheet('all')} />
