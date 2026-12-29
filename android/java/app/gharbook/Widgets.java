@@ -173,7 +173,7 @@ public class Widgets {
       RemoteViews v = view(c, R.layout.w_list); boolean head = h >= 150 || items.isEmpty(); float room = h - 20 - (head ? 44 : 0); v.removeAllViews(R.id.rows);
       show(v, R.id.header, head); text(v, R.id.title, "Due"); text(v, R.id.sub, late > 0 ? late + " late" : now > 0 ? now + " today" : ""); color(v, R.id.sub, late > 0 ? R.color.t_late : R.color.w_soft);
       v.setOnClickPendingIntent(R.id.head, open(c, "")); v.setOnClickPendingIntent(R.id.plus, sheet(c, "add")); v.setContentDescription(R.id.plus, "Add");
-      int n = Math.max(1, (int) (room / 46)); boolean more = items.size() > n && head && room >= 70; if (more) { room -= 22; n = Math.max(1, (int) (room / 46)); }
+      int n = Math.max(1, (int) (room / 44)); boolean more = items.size() > n && head && room >= 70; if (more) { room -= 22; n = Math.max(1, (int) (room / 44)); }
       n = Math.min(n, items.size()); show(v, R.id.rows, n > 0); show(v, R.id.empty, n == 0); text(v, R.id.empty_text, n == 0 ? "Nothing is due. Tap to add a bill, a policy or a warranty." : ""); if (n == 0) v.setOnClickPendingIntent(R.id.empty, sheet(c, "add"));
       text(v, R.id.more, more ? "+" + (items.size() - n) + " more" : ""); if (more) v.setOnClickPendingIntent(R.id.more, open(c, "calendar"));
       for (int i = 0; i < n; i++) v.addView(R.id.rows, row(c, d, items.get(i), w, Math.min(58, room / n)));

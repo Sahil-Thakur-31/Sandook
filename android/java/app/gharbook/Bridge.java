@@ -125,8 +125,9 @@ public class Bridge {
         return null;
       }
       case "sendStart": {
-        File dir = sendFolder(app), f = new File(dir, a.getString(0)); dir.mkdirs(); File[] old = dir.listFiles(); if (old != null) for (File x : old) x.delete();
+        File dir = sendFolder(app), f = new File(dir, a.getString(0)); dir.mkdirs();
         if (!f.getCanonicalFile().getParentFile().equals(dir.getCanonicalFile())) throw new IOException("Not a file name");
+        File[] old = dir.listFiles(); if (old != null) for (File x : old) x.delete();
         sending = f; sendingTo = new FileOutputStream(f); return null;
       }
       case "sendChunk": sendingTo.write(Base64.decode(a.getString(0), Base64.DEFAULT)); return null;
