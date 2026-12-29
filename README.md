@@ -1,7 +1,8 @@
 # Gharbook
 
 A private place for the things a home has to keep track of: appliances and warranties, repairs, bills, insurance and
-claims, vehicles, health records, medicines, contacts and the papers for all of them.
+claims, vehicles, bank accounts and nominees, household help, health records, medicines, contacts and the papers for
+all of them.
 It runs on your own computer and phone. No account, no cloud.
 
 ## Start it
@@ -17,9 +18,23 @@ Everything is in the `data` folder: `gharbook.db` (records), `files` (your docum
 - **Back up:** Settings > Backup. A backup with a passphrase opens only in Gharbook. A plain zip can be read by anyone.
   A forgotten passphrase cannot be recovered.
 - **Move to another computer:** copy this whole folder, or restore the backup in Settings there.
+- **Family file:** accounts, nominees, loans, policies, bills and where the original papers are, on one page to print and
+  keep safe. It also lists what is still missing. Do not write PINs or passwords in Gharbook.
 - **Emergency page:** blood groups, allergies, doctors, claim phones and policy numbers on one page. Print it.
 
+## Household help
+
+Tap "Off today" when a helper is away, and note advances as you give them. The month's pay is worked out from the pay,
+the agreed days off and the cut you set. Nothing is cut or taken back from an advance unless you enter it.
+
+## When a warranty or claim is refused
+
+Open the thing or the claim and choose "If they refuse" or "If you disagree". You get a letter filled in from your
+records, the papers to have ready, and who to go to next.
+
 ## Sharing with family
+
+Both devices need the same version of Gharbook: an older one leaves out accounts and household help.
 
 Each phone and computer has its own records. **Share with family** makes one file, locked with a passphrase, that you
 send any way you like. The other person opens it in their Gharbook, sees what would change, and adds it to their own.
@@ -58,6 +73,7 @@ To install or update it, connect the phone with USB debugging on and run `npm ru
 - Repeating dates are in `shared/repeat.ts`, reminders in `shared/reminders.ts`, merging in `shared/merge.ts`.
 - `server/routes.ts` answers every request, on the computer and inside the phone app.
 - The Android side is in `android/java`. `Reminders.java` sends the messages, `Lock.java` is the app lock.
-- The emergency numbers are in `src/emergency.tsx`, each with its source and the date it was checked.
+- The emergency numbers are in `src/emergency.tsx`, and complaint numbers and time limits in `shared/complain.ts`, each
+  with its source and the date it was checked. Pay for household help is in `shared/helpers.ts`.
 
 See [docs/PLAN.md](docs/PLAN.md) for the design.

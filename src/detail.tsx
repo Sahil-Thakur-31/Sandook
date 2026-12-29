@@ -1,11 +1,13 @@
 import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { calendar, calState, CAL_STATES, daysBetween, docsOf, finish, finishOf, fullTitle, isOver, isPrivate, jobsOf, kidsOf, kmLeft, lastFixer, paymentsOf, refsTo, relative, rootOf, servicesOf, spentOn, unpaid, warrantyOf } from '../shared/logic.ts'
-import { fieldOf, MODULES, type Rec, type RecordType } from '../shared/schema.ts'
+import { fieldOf, MODULES, OWED, type Rec, type RecordType } from '../shared/schema.ts'
 import { FinishButton } from './act.tsx'
 import { addFiles, DocTile, DropTarget, FileView, openAct, openForm, ReplaceFile, Slots } from './files.tsx'
 import { ageOf, Rows } from './lists.tsx'
 import { Bars } from './charts.tsx'
+import { Refused } from './complain.tsx'
+import { Helper } from './helper.tsx'
 import { useFlip } from './motion.ts'
 import { attempt, go, historyOf, link, remove, save, useApp, useIx, useToday, type HistoryRow } from './store.ts'
 import { optionsOf, Select } from './pick.tsx'
@@ -16,7 +18,7 @@ export function StatusSelect({ r, k = MODULES[r.type].statusKey! }: { r: Rec; k?
   const f = fieldOf(r.type, k)!
   return <Select className="status-select" label={f.label} value={r[k] ?? ''} options={optionsOf(f)} dots={k === 'status'} placeholder={`Set ${f.label.toLowerCase()}`} empty={`No ${f.label.toLowerCase()}`} onChange={v => update(r, { [k]: v || null })} />
 }
-const Edit = ({ r }: { r: Rec }) => <span className="edits"><button type="button" className="icon" aria-label={`Edit ${r.title}`} title="Edit" onClick={() => openForm({ type: r.type, rec: r })}><Pencil size={15} /></button><button type="button" className="icon" aria-label={`Delete ${r.title}`} title="Move to trash" onClick={() => void remove(r)}><Trash2 size={15} /></button></span>
+export const Edit = ({ r }: { r: Rec }) => <span className="edits"><button type="button" className="icon" aria-label={`Edit ${r.title}`} title="Edit" onClick={() => openForm({ type: r.type, rec: r })}><Pencil size={15} /></button><button type="button" className="icon" aria-label={`Delete ${r.title}`} title="Move to trash" onClick={() => void remove(r)}><Trash2 size={15} /></button></span>
 const Fact = ({ label, children, full }: { label: string; children: ReactNode; full?: boolean }) => children ? <div className={full ? 'full' : undefined}><dt>{label}</dt><dd>{children}</dd></div> : null
 
 export function DetailPage({ id }: { id: string }) {
@@ -29,7 +31,7 @@ export function DetailPage({ id }: { id: string }) {
 /** Shown in their own place on the page, so not again under Details. */
 const ELSEWHERE: Partial<Record<RecordType, string[]>> = {
   thing: ['warranty', 'ext_warranty', 'care_phone', 'service_due', 'service_every', 'service_by'], vehicle: ['odometer', 'odometer_on', 'service_due_km', 'service_by'], bill: ['next_due', 'care_phone', 'first_due'], policy: ['next_due', 'claim_phone', 'policy_no', 'first_due'],
-  person: ['blood', 'allergies', 'conditions', 'doctor', 'phone'], contact: ['phone'], medicine: ['runs_out', 'lasts'], health: ['follow_up'],
+  person: ['blood', 'allergies', 'conditions', 'doctor', 'phone'], contact: ['phone'], medicine: ['runs_out', 'lasts'], account: ['matures', 'nominee', 'papers_at', 'care_phone', 'number'], helper: ['pay', 'timing'], health: ['follow_up'],
 }
 function Detail({ r }: { r: Rec }) {
   const ix = useIx(), mod = MODULES[r.type], list = `list/${r.type}`, skip = new Set(['title', mod.statusKey, 'links', 'only_me', ...(ELSEWHERE[r.type] ?? [])]), own = r.only_me, hidden = isPrivate(id => ix.byId.get(id), r)
@@ -59,6 +61,8 @@ function Special({ r }: { r: Rec }) {
     case 'vehicle': return <><Help r={r} /><Dates r={r} /><Services r={r} /></>
     case 'bill': return <><Due r={r} /><Payments r={r} /></>
     case 'policy': return <><Due r={r} /><Claims r={r} /><Payments r={r} /></>
+    case 'account': return <Account r={r} />
+    case 'helper': return <Helper r={r} />
     case 'person': return <Person r={r} />
     case 'contact': { const jobs = jobsOf(ix, r.id); return <>{r.phone && <Card><div className="callcard"><div className="grow"><p className="big">{r.phone}</p>{r.hours && <p className="sub">{r.hours}</p>}</div><Call to={r.phone} button /></div></Card>}
       <Card title={r.kind === 'Doctor' || r.kind === 'Hospital' ? 'Past visits' : 'Past jobs'}>{jobs.length ? <ul className="rows">{jobs.map(j => { const root = rootOf(ix, j); return <li key={j.id}><Tile t={j.type} /><span className="grow"><a href={link(root)}><strong>{j.title}</strong></a><small className="about">{[root !== j ? root.title : ix.byId.get(j.person)?.title, fmtDate(j.date)].filter(Boolean).join(', ')}</small></span>{j.cost != null && <strong className="num">{fmtMoney(j.cost)}</strong>}</li> })}</ul> : <p className="sub">Choose this contact under “Done by” on a repair or “Doctor” on a visit, and it shows here.</p>}</Card></> }
@@ -75,7 +79,7 @@ function Help({ r }: { r: Rec }) {
   if (!w && !fixer && !r.care_phone && !due && r.odometer == null) return null
   const whole = w && r.bought_on && r.bought_on < w.until ? daysBetween(r.bought_on, w.until) : 365
   return <Card className="help">
-    {w && <div className="warranty" data-live={w.left >= 0}><Ring part={w.left >= 0 ? w.left / whole : 0}>{w.left >= 0 ? <><b>{w.left > 99 ? Math.round(w.left / 30.4) : w.left}</b><small>{w.left > 99 ? 'months' : w.left === 1 ? 'day' : 'days'}</small></> : <b className="now">Over</b>}</Ring><div className="grow"><h2>{w.left >= 0 ? `Under ${w.extended ? 'extended ' : ''}warranty` : 'Out of warranty'}</h2><p className="sub">{w.left >= 0 ? 'Until' : 'It ended on'} {fmtDate(w.until)}</p>{w.left >= 0 && <p className="sub">Call customer care before paying for a repair.</p>}</div></div>}
+    {w && <div className="warranty" data-live={w.left >= 0}><Ring part={w.left >= 0 ? w.left / whole : 0}>{w.left >= 0 ? <><b>{w.left > 99 ? Math.round(w.left / 30.4) : w.left}</b><small>{w.left > 99 ? 'months' : w.left === 1 ? 'day' : 'days'}</small></> : <b className="now">Over</b>}</Ring><div className="grow"><h2>{w.left >= 0 ? `Under ${w.extended ? 'extended ' : ''}warranty` : 'Out of warranty'}</h2><p className="sub">{w.left >= 0 ? 'Until' : 'It ended on'} {fmtDate(w.until)}</p>{w.left >= 0 && <><p className="sub">Call customer care before paying for a repair.</p><Refused r={r} /></>}</div></div>}
     {r.odometer != null && <div className="duecard"><div className="grow"><p className="big">{fmtKm(r.odometer)}</p><p className="sub">{r.odometer_on ? `Read ${relative(today, r.odometer_on)}` : 'Last reading'}{km && (km.left > 0 ? `. Next service in ${fmtKm(km.left)}, at ${fmtKm(r.service_due_km)}` : `. Service was due at ${fmtKm(r.service_due_km)}`)}</p></div><button type="button" onClick={() => openForm({ type: 'vehicle', rec: r })}>New reading</button></div>}
     {due && <div className="duecard"><div className="grow"><h2>Service {r.service_due < today ? 'was due' : 'due'} {relative(today, r.service_due)}</h2><p className="sub">{fmtDate(r.service_due)}{r.service_every && r.service_every !== 'One time' ? `, ${r.service_every.toLowerCase()}` : ''}</p></div><FinishButton rec={r} f={due} /></div>}
     {(fixer || r.care_phone) && <div className="row wrap">{r.care_phone && <Call to={r.care_phone} name="customer care" button />}{fixer?.contact.phone && <Call to={fixer.contact.phone} name={fixer.contact.title} button />}{usual?.phone && <Call to={usual.phone} name={usual.title} button />}{fixer && <span className="sub">{fixer.on ? <><a href={link(fixer.contact)}>{fixer.contact.title}</a> worked on it last, {fmtDate(fixer.on)}{usual && <>. <a href={link(usual)}>{usual.title}</a> usually services it</>}</> : <>Usually serviced by <a href={link(fixer.contact)}>{fixer.contact.title}</a></>}</span>}</div>}
@@ -88,7 +92,7 @@ function Dates({ r }: { r: Rec }) {
     {ds.map(c => { const s = calState(c, today), f = finishOf(c); return <li key={c.key} data-state={s}><span><strong>{c.label.replace('Vehicle insurance', 'Insurance')}</strong><small>{fmtDate(c.date)}</small></span><span className="when">{s === 'late' && <b className="state">{CAL_STATES[s]}</b>}<small>{relative(today, c.date)}</small></span>{f && (s === 'late' || daysBetween(today, c.date) <= 60) && <FinishButton rec={r} f={f} />}</li> })}</ul> : <p className="sub">Add the PUC, insurance and service dates to be told before they end.</p>}</Card>
 }
 /** Papers of a payment, repair or claim, with one tap to add one. */
-function KidDocs({ k }: { k: Rec }) {
+export function KidDocs({ k }: { k: Rec }) {
   const docs = docsOf(useIx(), k.id), kind = MODULES[k.type].slots![0]
   return <span className="kiddocs">{docs.map(d => <DocTile key={d.id} d={d} name={d.kind ?? d.title} />)}<DropTarget className="linky" label={`Attach ${kind.toLowerCase()} to ${k.title}`} onFiles={f => void addFiles(f, { kind, links: [k.id] })}>{docs.length ? 'Add another' : `Attach ${kind.toLowerCase()}`}</DropTarget></span>
 }
@@ -113,7 +117,13 @@ function Payments({ r }: { r: Rec }) {
 function Claims({ r }: { r: Rec }) {
   const ix = useIx(), today = useToday(), kids = kidsOf(ix, r.id, 'claim').sort((a, b) => String(b.filed_on ?? b.created).localeCompare(String(a.filed_on ?? a.created)))
   return <Card title="Claims" action={<button type="button" onClick={() => openForm({ type: 'claim', parent: r.id })}><Plus size={15} aria-hidden />Add</button>}>{kids.length ? <ul className="rows">{kids.map(k => { const f = k.follow_up && !isOver(k) ? finish(k, 'follow_up') : null, who = k.person && ix.byId.get(k.person); return <li key={k.id}><div className="grow"><strong>{k.title}</strong><Status s={k.status} />
-    <p className="sub">{[who && who.title, k.filed_on && `Filed ${fmtDate(k.filed_on)}`, k.asked != null && `Asked ${fmtMoney(k.asked)}`, k.received != null && `Received ${fmtMoney(k.received)}`].filter(Boolean).join('\u00a0· ')}</p>{k.claim_no && <Copyable text={k.claim_no} />}{k.reason && <p className="prewrap sub">{k.reason}</p>}{f && <p className="row wrap"><span className={k.follow_up < today ? 'late' : ''}>Follow up {relative(today, k.follow_up)}</span><FinishButton rec={k} f={f} /></p>}<KidDocs k={k} /></div><Edit r={k} /></li> })}</ul> : <p className="sub">No claims. If you make one, keep its number, papers and follow-up dates here.</p>}</Card>
+    <p className="sub">{[who && who.title, k.filed_on && `Filed ${fmtDate(k.filed_on)}`, k.asked != null && `Asked ${fmtMoney(k.asked)}`, k.received != null && `Received ${fmtMoney(k.received)}`].filter(Boolean).join('\u00a0· ')}</p>{k.claim_no && <Copyable text={k.claim_no} />}{k.reason && <p className="prewrap sub">{k.reason}</p>}{k.complained_on && <p className="sub">Complained to the insurer on {fmtDate(k.complained_on)}</p>}{!['Paid', 'Withdrawn'].includes(k.status) && <Refused r={k} />}{f && <p className="row wrap"><span className={k.follow_up < today ? 'late' : ''}>Follow up {relative(today, k.follow_up)}</span><FinishButton rec={k} f={f} /></p>}<KidDocs k={k} /></div><Edit r={k} /></li> })}</ul> : <p className="sub">No claims. If you make one, keep its number, papers and follow-up dates here.</p>}</Card>
+}
+/** What someone else would need to find this account. */
+function Account({ r }: { r: Rec }) {
+  const today = useToday(), f = finish(r, 'matures')!, loan = OWED.includes(r.kind)
+  return <>{r.matures && !isOver(r) && <Card className={r.matures < today ? 'late-card' : ''}><div className="duecard"><div className="grow"><p className="big">{loan ? r.matures < today ? 'Ended' : 'Ends' : r.matures < today ? 'Matured' : 'Matures'} {relative(today, r.matures)}</p><p className="sub">{fmtDate(r.matures)}</p></div>{!loan && <FinishButton rec={r} f={f} big />}</div></Card>}
+    <Card title="To find it" action={<a href="#/family">Family file</a>}><dl className="facts"><Fact label="Account number">{r.number && <Copyable text={r.number} />}</Fact>{!loan && <Fact label="Nominee">{r.nominee ?? 'Not noted'}</Fact>}<Fact label="Papers">{r.papers_at ?? 'Not noted'}</Fact><Fact label="Customer care">{r.care_phone && <Call to={r.care_phone} name="customer care" />}</Fact></dl></Card></>
 }
 function Person({ r }: { r: Rec }) {
   const ix = useIx(), today = useToday(), doctor = r.doctor && ix.byId.get(r.doctor), meds = refsTo(ix, r.id, 'medicine').filter(m => !isOver(m)), visits = refsTo(ix, r.id, 'health').sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? ''))), cover = refsTo(ix, r.id, 'policy').filter(p => !isOver(p)), [all, setAll] = useState(false)

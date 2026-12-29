@@ -58,8 +58,8 @@ export type Module = {
 
 export type RecordType =
   | 'thing' | 'vehicle' | 'service'
-  | 'bill' | 'payment' | 'policy' | 'claim'
-  | 'person' | 'health' | 'medicine' | 'contact'
+  | 'bill' | 'payment' | 'policy' | 'claim' | 'account'
+  | 'person' | 'health' | 'medicine' | 'contact' | 'helper' | 'absence' | 'wage'
   | 'document'
 
 type Opts = Partial<Omit<Field, 'key' | 'label' | 'type'>>
@@ -75,7 +75,7 @@ const onlyMe = bool('only_me', 'Only me', { hint: 'Never put in a share file, wi
 export const DOC_GROUPS: Record<string, readonly string[]> = {
   Home: ['Bill / invoice', 'Warranty card', 'Extended warranty', 'User manual', 'Service receipt', 'Photo'],
   Vehicle: ['Registration certificate (RC)', 'PUC certificate', 'Vehicle insurance', 'Road tax receipt', 'Fitness certificate'],
-  Money: ['Utility bill', 'Payment receipt', 'Rent agreement', 'Property paper', 'Property tax receipt', 'Loan paper', 'Bank paper', 'Income tax return', 'Fee receipt'],
+  Money: ['Utility bill', 'Payment receipt', 'Rent agreement', 'Property paper', 'Property tax receipt', 'Loan paper', 'Bank paper', 'Deposit receipt', 'Will', 'Income tax return', 'Fee receipt'],
   Insurance: ['Policy document', 'Insurance card', 'Premium receipt', 'Claim paper'],
   Health: ['Prescription', 'Test report', 'Discharge summary', 'Medical bill', 'Vaccination certificate'],
   Identity: ['Aadhaar', 'PAN', 'Passport', 'Driving licence', 'Voter ID', 'Birth certificate', 'Marriage certificate', 'Ration card', 'School or college certificate'],
@@ -87,10 +87,15 @@ export const DOC_TYPES = Object.values(DOC_GROUPS).flat()
 export const REPEATS = ['Every week', 'Every 2 weeks', 'Every month', 'Every 2 months', 'Every 3 months', 'Every 6 months', 'Every year', 'Every 2 years', 'Every 3 years', 'Every 5 years', 'One time'] as const
 export const BLOOD = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as const
 export const CONTACT_KINDS = ['Plumber', 'Electrician', 'Carpenter', 'Painter', 'Appliance repair', 'Mechanic', 'Service centre', 'Doctor', 'Hospital', 'Chemist', 'Ambulance', 'Insurance agent', 'Shop', 'Landlord', 'Society office', 'School', 'Household help', 'Neighbour', 'Relative', 'Other'] as const
+export const ACCOUNT_KINDS = ['Savings account', 'Current account', 'Fixed deposit', 'Recurring deposit', 'Post office savings', 'PPF', 'EPF', 'NPS', 'Mutual funds', 'Shares / demat', 'Bonds', 'Locker', 'Loan', 'Credit card', 'Other'] as const
+/** Money that is owed rather than owned. */
+export const OWED: readonly string[] = ['Loan', 'Credit card']
+/** Kinds that are not asked for a nominee. */
+export const NO_NOMINEE: readonly string[] = [...OWED, 'Other']
 export const CLAIM_STATUS = ['Getting papers', 'Filed', 'More papers asked', 'Approved', 'Paid', 'Paid in part', 'Refused', 'Withdrawn'] as const
 export const CLAIM_CLOSED: readonly string[] = ['Paid', 'Paid in part', 'Refused', 'Withdrawn']
 /** Records in one of these states raise no alerts, and lists show them last. */
-export const OVER: readonly string[] = ['Sold', 'Given away', 'Thrown away', 'Stopped', 'Lapsed', 'Ended', ...CLAIM_CLOSED]
+export const OVER: readonly string[] = ['Sold', 'Given away', 'Thrown away', 'Stopped', 'Lapsed', 'Ended', 'Closed', ...CLAIM_CLOSED]
 
 export const MODULES: Record<RecordType, Module> = {
   // Home --------------------------------------------------------------------------------------
@@ -143,7 +148,7 @@ export const MODULES: Record<RecordType, Module> = {
       text('title', 'Bill', { required: true, quick: true, hint: 'For example Electricity' }), date('next_due', 'Next due', { cal: 'Bill due', quick: true }), select('every', 'Repeats', REPEATS, { quick: true }),
       money('amount', 'Usual amount', { quick: true }), bool('varies', 'Amount changes each time', { quick: true, hint: 'You are asked for it when you mark it paid' }), bool('auto_pay', 'Paid automatically', { quick: true }),
       select('kind', 'Type', ['Electricity', 'Water', 'Gas', 'Internet', 'Mobile', 'TV', 'Rent', 'Society maintenance', 'School or tuition', 'Loan EMI', 'Credit card', 'Subscription', 'Property tax', 'Household help', 'Other']),
-      text('consumer_no', 'Consumer or account number', { id: true }), text('company', 'Company'), text('care_phone', 'Customer care', { tel: true }), url('website', 'Where to pay'), refs('for', 'For', undefined, { hint: 'The home, vehicle or person it is for' }),
+      text('consumer_no', 'Consumer or account number', { id: true }), text('company', 'Company'), text('care_phone', 'Customer care', { tel: true }), url('website', 'Where to pay'), ref('paid_from', 'Paid from', 'account', { hint: 'The account or card the money leaves' }), refs('for', 'For', undefined, { hint: 'The home, vehicle or person it is for' }),
       num('remind_days', 'Remind me this many days before', { min: 0, max: 90, hint: '5 if left empty' }), date('first_due', 'First due date', { hint: 'Keeps the day of the month: a bill due on the 31st goes back to the 31st after a short month' }), select('status', 'Status', ['Active', 'Stopped']),
       notes, onlyMe,
     ],
@@ -164,7 +169,7 @@ export const MODULES: Record<RecordType, Module> = {
       text('title', 'Policy', { required: true, quick: true, hint: 'For example Family health cover' }), select('kind', 'Type', ['Health', 'Life', 'Vehicle', 'Home', 'Accident', 'Travel', 'Other'], { quick: true }), text('insurer', 'Insurer', { quick: true }), text('policy_no', 'Policy number', { id: true, quick: true }),
       date('next_due', 'Renewal or next premium due', { cal: 'Premium or renewal due', quick: true }), select('every', 'Repeats', REPEATS, { quick: true }), text('claim_phone', 'Claim phone', { tel: true, quick: true }), refs('for', 'Who or what is covered', undefined, { quick: true }),
       money('amount', 'Premium'), bool('varies', 'Premium changes each time'), bool('auto_pay', 'Paid automatically'), money('sum_insured', 'Sum insured'), date('start', 'Started on'), date('cover_until', 'Cover ends on', { cal: 'Cover ends', hint: 'The last day of the whole policy, such as a life policy\'s maturity' }),
-      ref('agent', 'Agent', 'contact'), text('nominee', 'Nominee'), text('tpa', 'Claims handled by (TPA)'), url('website', 'Website'),
+      ref('agent', 'Agent', 'contact'), text('nominee', 'Nominee'), ref('paid_from', 'Paid from', 'account', { hint: 'The account or card the money leaves' }), text('tpa', 'Claims handled by (TPA)'), url('website', 'Website'),
       num('remind_days', 'Remind me this many days before', { min: 0, max: 120, hint: '30 if left empty' }), date('first_due', 'First due date', { hint: 'Keeps the day of the month' }), select('status', 'Status', ['Active', 'Lapsed', 'Ended']),
       long('covers', 'What it covers and leaves out'), notes, onlyMe,
     ],
@@ -174,7 +179,18 @@ export const MODULES: Record<RecordType, Module> = {
     fields: [
       text('title', 'What happened', { required: true, quick: true }), select('status', 'Status', CLAIM_STATUS, { quick: true }), text('claim_no', 'Claim number', { id: true, quick: true }), date('filed_on', 'Filed on', { quick: true }),
       money('asked', 'Amount asked', { quick: true }), money('received', 'Amount received', { quick: true }), date('received_on', 'Received on'), date('follow_up', 'Follow up on', { cal: 'Claim follow-up', quick: true }),
-      ref('person', 'Person', 'person'), ref('contact', 'Contact', 'contact'), long('reason', 'If refused or cut, why'), notes, onlyMe,
+      ref('person', 'Person', 'person'), ref('contact', 'Contact', 'contact'), long('reason', 'If refused or cut, why'),
+      date('complained_on', 'Complained to the insurer on', { group: 'If you disagree', hint: 'The insurer has a month to answer. Gharbook then says when the ombudsman can be asked' }), text('complaint_no', 'Complaint number', { id: true, group: 'If you disagree' }), date('answered_on', 'Insurer refused the complaint on', { group: 'If you disagree', hint: 'Leave empty if there was no answer' }), notes, onlyMe,
+    ],
+  },
+  account: {
+    label: 'Account', plural: 'Accounts', group: 'Money', titleKey: 'title', subtitle: ['kind', 'company'], statusKey: 'status', dateKey: 'matures', slots: ['Bank paper', 'Deposit receipt', 'Loan paper'],
+    empty: 'Add bank accounts, deposits, PF, investments and loans, with the nominee and where the papers are. Your family could then find them. Never write a PIN or password here.',
+    fields: [
+      text('title', 'Account', { required: true, quick: true, hint: 'For example Salary account' }), select('kind', 'Type', ACCOUNT_KINDS, { quick: true }), text('company', 'Bank or company', { quick: true }), ref('holder', 'Whose is it', 'person', { quick: true }),
+      text('number', 'Account number', { id: true, quick: true, hint: 'The last 4 digits are enough to find it' }), text('nominee', 'Nominee', { quick: true, hint: 'As registered with the bank or company' }), text('papers_at', 'Where the papers are', { quick: true, hint: 'For example Blue file, bedroom cupboard' }), date('matures', 'Matures or ends on', { cal: 'Matures', quick: true }),
+      money('amount', 'Amount', { hint: 'Roughly. Leave empty if you prefer' }), text('joint', 'Joint holder'), text('branch', 'Branch'), text('care_phone', 'Customer care', { tel: true }), ref('contact', 'Who can help', 'contact'), url('website', 'Website'), select('status', 'Status', ['Active', 'Closed']),
+      long('notes', 'Notes', { hint: 'Never write a PIN, password or CVV here' }), onlyMe,
     ],
   },
   // People ------------------------------------------------------------------------------------
@@ -209,6 +225,26 @@ export const MODULES: Record<RecordType, Module> = {
     fields: [
       text('title', 'Name', { required: true, quick: true }), select('kind', 'What they do', CONTACT_KINDS, { quick: true }), text('phone', 'Phone', { tel: true, quick: true }), text('phone2', 'Second phone', { tel: true }), bool('emergency', 'Show on the emergency page', { quick: true }),
       text('company', 'Company or hospital'), text('area', 'Address or area'), text('hours', 'Timings'), text('email', 'Email'), select('again', 'Would you call again?', ['Yes', 'Only if needed', 'No']), notes, onlyMe,
+    ],
+  },
+  helper: {
+    label: 'Household helper', plural: 'Household help', group: 'People', titleKey: 'title', subtitle: ['work', 'timing'], statusKey: 'status',
+    empty: 'Add a cook, cleaner, driver or nanny. Note days off and advances as they happen, and see what the month comes to.',
+    fields: [
+      text('title', 'Name', { required: true, quick: true }), select('work', 'Work', ['Cleaning', 'Cooking', 'Cleaning and cooking', 'Child care', 'Elder care', 'Driving', 'Gardening', 'Laundry', 'Security', 'Other'], { quick: true }), text('phone', 'Phone', { tel: true, quick: true }), money('pay', 'Pay for a month', { quick: true, min: 0 }),
+      num('days_ok', 'Paid days off in a month', { min: 0, max: 31, quick: true, hint: 'Agreed days that cost nothing' }), money('cut', 'Cut for each extra day off', { min: 0, quick: true, hint: 'Leave empty to cut nothing' }), date('started', 'Started on', { quick: true }),
+      text('timing', 'Timings'), text('phone2', 'Family or second phone', { tel: true }), text('address', 'Address'), select('status', 'Status', ['Working', 'Stopped']), notes, onlyMe,
+    ],
+  },
+  absence: {
+    label: 'Day off', plural: 'Days off', group: 'Child', parents: ['helper'], titleKey: 'title', subtitle: ['date'], dateKey: 'date',
+    fields: [text('title', 'What', { required: true, quick: true }), date('date', 'Date', { quick: true }), bool('half', 'Half day', { quick: true }), notes],
+  },
+  wage: {
+    label: 'Pay', plural: 'Pay to household help', group: 'Child', parents: ['helper'], titleKey: 'title', subtitle: ['kind', 'date'], dateKey: 'date', slots: ['Payment receipt'],
+    fields: [
+      text('title', 'For', { required: true, quick: true }), select('kind', 'Type', ['Salary', 'Advance', 'Bonus'], { quick: true }), money('amount', 'Amount given', { min: 0, quick: true }), date('date', 'Given on', { quick: true }), { key: 'month', label: 'Salary for', type: 'month', quick: true }, money('taken_back', 'Taken off the advance', { min: 0, quick: true }),
+      select('how', 'Paid by', ['UPI', 'Cash', 'Net banking', 'Cheque', 'Other'], { quick: true }), notes,
     ],
   },
   // Vault -------------------------------------------------------------------------------------

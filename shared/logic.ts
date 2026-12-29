@@ -1,6 +1,9 @@
 // Pure functions over the full set of records. No storage or browser code, so all of it is testable.
 import { next, addMonths, periodName, periods } from './repeat.ts'
-import { CLAIM_CLOSED, isDate, MODULES, OVER, type Field, type Op, type Rec, type RecordType } from './schema.ts'
+import { ombudsman } from './complain.ts'
+import { wantsNominee } from './family.ts'
+import { advanceLeft, monthAfter, monthName, monthOf, unpaidMonths } from './helpers.ts'
+import { CLAIM_CLOSED, isDate, MODULES, OVER, OWED, type Field, type Op, type Rec, type RecordType } from './schema.ts'
 
 export type Settings = { home?: { name?: string; address?: string }; snoozed?: Record<string, string>; theme?: 'light' | 'dark' | 'system'; last_export?: string; widgets?: { details?: boolean }; remind?: { on?: boolean; at?: string; evening?: boolean } }
 
@@ -152,7 +155,7 @@ export function finish(r: Rec, key: string): Finish | null {
   if (key === 'service_due' || key === 'service_due_km') return { how: 'serve', key, label: 'Serviced', ask: true }
   if (key === 'runs_out') return { how: 'refill', key, label: 'Refilled', ask: !r.lasts }
   if (key === 'follow_up') return { how: 'done', key, label: 'Done', ask: false }
-  if (['insurance_until', 'puc_until', 'tax_until', 'rc_until', 'fitness_until', 'valid_until', 'cover_until'].includes(key)) return { how: 'date', key, label: 'Renewed', ask: true }
+  if (['insurance_until', 'puc_until', 'tax_until', 'rc_until', 'fitness_until', 'valid_until', 'cover_until', 'matures'].includes(key)) return { how: 'date', key, label: 'Renewed', ask: true }
   return null
 }
 /** Finishes it without asking anything. What is not known, such as a cost, stays empty. */
@@ -224,7 +227,17 @@ export function attention(ix: Index, settings: Settings, today: string): Alert[]
   const has = (r: Rec, ...kinds: string[]) => [r, ...kidsOf(ix, r.id)].some(x => docsOf(ix, x.id).some(d => kinds.includes(d.kind)))
 
   for (const r of ix.all) {
+    // A refused claim is closed, but a complaint about it is not.
+    if (r.type === 'claim' && r.complained_on && !['Paid', 'Withdrawn'].includes(r.status) && !isOver(rootOf(ix, r))) {
+      const o = ombudsman(r, today)!, ago = daysBetween(o.from, today)
+      if (o.open) push({ key: `ombudsman:${r.id}:${o.from}`, level: ago <= 14 || daysBetween(today, o.until) <= 30 ? 'soon' : 'tidy', rec: r, date: ago <= 14 ? o.from : o.until, title: `You can go to the ombudsman: ${fullTitle(ix, r)}`, detail: `${r.answered_on ? 'The insurer refused the complaint' : 'The insurer has had a month to answer'}. Free, until ${shortDate(o.until)}. If it was settled, change the claim to Paid.` })
+    }
     if (isOver(r) || isOver(rootOf(ix, r))) continue
+    if (r.type === 'account') {
+      if (r.matures) { const left = daysBetween(today, r.matures), loan = OWED.includes(r.kind); if (left <= 15) push({ key: `matures:${r.id}:${r.matures}`, level: left <= 3 ? 'now' : 'soon', rec: r, date: r.matures, act: loan ? undefined : finish(r, 'matures')!, title: `${loan ? left < 0 ? 'Ended' : 'Ends' : left < 0 ? 'Matured' : 'Matures'}: ${r.title}`, detail: `${cap(inDays(left))}, on ${shortDate(r.matures)}. ${loan ? 'Ask for the closing letter and any papers they hold.' : 'Renew it or take the money out.'}` }) }
+      if (wantsNominee(r) && !r.nominee) push({ key: `nominee:${r.id}`, level: 'tidy', rec: r, title: `Who is the nominee? ${r.title}`, detail: 'Check with the bank or company, then note it here.' })
+    }
+    if (r.type === 'helper' && r.pay) { const late = unpaidMonths(ix, r, today); if (late.length) push({ key: `wage:${r.id}:${late[0]}:${late.length}`, level: daysBetween(`${monthAfter(late.at(-1)!)}-01`, today) >= 5 || late.length > 1 ? 'now' : 'soon', rec: r, date: `${monthAfter(late[0])}-01`, title: `Pay due: ${r.title}`, detail: `${late.length > 1 ? `${late.length} months, from ${monthName(late[0])}` : monthName(late[0])}.${late.length === 1 ? ` ${rupees(monthOf(ix, r, late[0]).due!)}${advanceLeft(ix, r.id) ? ' before any advance is taken back' : ''}.` : ''}` }) }
     if (isRepeating(r) && r.next_due) {
       const left = daysBetween(today, r.next_due), missed = unpaid(r, today).filter(d => d < today), act = finish(r, 'next_due')!, sum = r.amount != null && !r.varies ? ` ${rupees(r.amount)}.` : ''
       const key = `due:${r.id}:${r.next_due}`, what = r.type === 'policy' ? 'Premium or renewal' : 'Payment'
@@ -272,6 +285,7 @@ export function search(ix: Index, q: string, limit = 30): Rec[] {
   if (!words.length) return []
   const hits: { r: Rec; s: number }[] = []
   for (const r of ix.all) {
+    if (r.type === 'absence') continue
     const title = fullTitle(ix, r).toLowerCase()
     let rest = MODULES[r.type].label.toLowerCase() + ' ' + (r.file?.name ?? '').toLowerCase()
     for (const f of MODULES[r.type].fields) if (f.type !== 'ref' && f.type !== 'refs' && r[f.key] != null && typeof r[f.key] !== 'boolean') rest += ' ' + String(r[f.key]).toLowerCase()

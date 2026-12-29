@@ -1,10 +1,12 @@
-import { ArrowLeft, CalendarDays, Camera, ChartNoAxesColumn, FileText, FileUp, Home, LayoutGrid, Plus, Search, Settings, Share2, Siren, Trash2, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, CalendarDays, Camera, ChartNoAxesColumn, FileText, FileUp, FolderHeart, Home, LayoutGrid, Plus, Search, Settings, Share2, Siren, Trash2, type LucideIcon } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { finish, fullTitle, isOver, rootOf, search } from '../shared/logic.ts'
+import { dayOff } from '../shared/helpers.ts'
+import { finish, fullTitle, iso, isOver, rootOf, search } from '../shared/logic.ts'
 import { GROUPS, MODULES, TYPES, type Rec, type RecordType } from '../shared/schema.ts'
 import { ActDialog } from './act.tsx'
 import { DetailPage } from './detail.tsx'
 import { EmergencyPage } from './emergency.tsx'
+import { FamilyPage } from './family.tsx'
 import { addFiles, closeOpen, openAct, openForm, Preview, snap, useOpen } from './files.tsx'
 import { RecordForm } from './form.tsx'
 import { DocumentsPage, ListPage } from './lists.tsx'
@@ -12,24 +14,25 @@ import { CalendarPage, TodayPage } from './overview.tsx'
 import { SettingsPage, TrashPage } from './settings.tsx'
 import { SharePage } from './share.tsx'
 import { SpendingPage } from './spending.tsx'
-import { PHONE, cameFromHere, go, link, load, useApp, useIx, useRoute } from './store.ts'
+import { PHONE, apply, attempt, cameFromHere, go, link, load, toast, useApp, useIx, useRoute } from './store.ts'
 import { areaOf, Asking, Dialog, Head, House, ICONS, Tile, Toasts, type Area } from './ui.tsx'
 
 type Item = [string, string, LucideIcon]
 const top = (g: string) => TYPES.filter(t => MODULES[t].group === g), mod = (t: RecordType): Item => [`list/${t}`, MODULES[t].plural, ICONS[t]]
 const NAV: [string, Item[]][] = [
-  ['', [['', 'Today', Home], ['calendar', 'Calendar', CalendarDays], ['spending', 'Spending', ChartNoAxesColumn], ['emergency', 'Emergency page', Siren]]],
+  ['', [['', 'Today', Home], ['calendar', 'Calendar', CalendarDays], ['spending', 'Spending', ChartNoAxesColumn], ['emergency', 'Emergency page', Siren], ['family', 'Family file', FolderHeart]]],
   ...GROUPS.map((g): [string, Item[]] => [g, top(g).map(mod)]),
   ['Gharbook', [['share', 'Share with family', Share2], ['settings', 'Settings', Settings], ['trash', 'Trash', Trash2]]],
 ]
 const AREAS: Record<string, Area> = { Home: 'home', Money: 'money', People: 'people', Vault: 'vault' }
-const areaAt = (page: string): Area => page === 'emergency' ? 'people' : page === 'spending' ? 'money' : AREAS[NAV.find(([, items]) => items.some(([to]) => to === page))?.[0] ?? ''] ?? 'app'
+const areaAt = (page: string): Area => page === 'emergency' ? 'people' : page === 'spending' || page === 'family' ? 'money' : AREAS[NAV.find(([, items]) => items.some(([to]) => to === page))?.[0] ?? ''] ?? 'app'
 function Page({ route }: { route: string }) {
   const [a, b] = route.split('/')
   if (!a) return <TodayPage />
   if (a === 'calendar') return <CalendarPage />
   if (a === 'spending') return <SpendingPage />
   if (a === 'emergency') return <EmergencyPage />
+  if (a === 'family') return <FamilyPage />
   if (a === 'share') return <SharePage />
   if (a === 'settings') return <SettingsPage />
   if (a === 'trash') return <TrashPage />
@@ -84,7 +87,7 @@ function Tabs({ here, open, onAdd, onAll }: { here: string; open: string; onAdd:
     <button type="button" className="tab-add" aria-label="Add" onClick={onAdd}><Plus size={24} aria-hidden /></button>{tab('list/document', 'Documents', FileText)}<button type="button" className={at === 4 ? 'on' : ''} onClick={onAll}><LayoutGrid size={21} aria-hidden /><span>All</span></button></nav>
 }
 /** Things that happen again and again to a record that is already here. */
-const HAPPENED = { pay: { label: 'Paid a bill', types: ['bill', 'policy'], ask: 'Which one was paid?', icon: 'payment' }, serve: { label: 'Service or repair', types: ['thing', 'vehicle'], ask: 'What was serviced or repaired?', icon: 'service' }, claim: { label: 'Insurance claim', types: ['policy'], ask: 'Which policy is it under?', icon: 'claim' } } as const satisfies Record<string, { label: string; types: RecordType[]; ask: string; icon: RecordType }>
+const HAPPENED = { pay: { label: 'Paid a bill', types: ['bill', 'policy'], ask: 'Which one was paid?', icon: 'payment' }, serve: { label: 'Service or repair', types: ['thing', 'vehicle'], ask: 'What was serviced or repaired?', icon: 'service' }, claim: { label: 'Insurance claim', types: ['policy'], ask: 'Which policy is it under?', icon: 'claim' }, off: { label: 'Helper’s day off', types: ['helper'], ask: 'Who is off today?', icon: 'absence' } } as const satisfies Record<string, { label: string; types: RecordType[]; ask: string; icon: RecordType }>
 export type Happened = keyof typeof HAPPENED
 export const isHappened = (s: string): s is Happened => s in HAPPENED
 /** `saved` is given by the small window over the home screen, where nothing is opened afterwards. */
@@ -96,7 +99,7 @@ export function AddSheet({ onClose, saved }: Sheet) {
   return <Dialog title="Add" onClose={onClose} className="menu"><div className="dialog-body">
     <section><h3>Just now</h3><div className="tiles">
       {PHONE ? <button type="button" data-area="vault" onClick={() => { onClose(); void snap() }}><span className="tile" data-area="vault" aria-hidden><Camera /></span><span>Photo of a paper</span></button> : <><button type="button" onClick={() => file.current!.click()}><span className="tile" data-area="vault" aria-hidden><FileUp /></span><span>File or scan</span></button><input ref={file} type="file" hidden multiple onChange={e => { const fs = [...e.target.files!]; onClose(); if (fs.length) void addFiles(fs) }} /></>}
-      {(Object.keys(HAPPENED) as Happened[]).map(k => <button type="button" key={k} disabled={!HAPPENED[k].types.some(t => ix.byType.get(t)?.length)} onClick={() => setPart(k)}><Tile t={HAPPENED[k].icon} /><span>{HAPPENED[k].label}</span></button>)}</div></section>
+      {(Object.keys(HAPPENED) as Happened[]).filter(k => k !== 'off' || ix.byType.get('helper')?.length).map(k => <button type="button" key={k} disabled={!HAPPENED[k].types.some(t => ix.byType.get(t)?.length)} onClick={() => setPart(k)}><Tile t={HAPPENED[k].icon} /><span>{HAPPENED[k].label}</span></button>)}</div></section>
     {GROUPS.map(g => <section key={g}><h3>{g}</h3><div className="tiles">{top(g).map(t => <button type="button" key={t} onClick={() => pick(t)}><Tile t={t} /><span>{MODULES[t].label}</span></button>)}</div></section>)}</div></Dialog>
 }
 /** Which bill was paid, or what was repaired. */
@@ -104,7 +107,8 @@ export function ForWhich({ what, onClose, saved }: Sheet & { what: Happened }) {
   const ix = useIx(), [q, setQ] = useState(''), h = HAPPENED[what], types: readonly RecordType[] = h.types, all = ix.all.filter(r => types.includes(r.type) && !isOver(r)).sort((a, b) => what === 'pay' ? String(a.next_due ?? '9999').localeCompare(b.next_due ?? '9999') : b.updated.localeCompare(a.updated)), rows = all.filter(r => fullTitle(ix, r).toLowerCase().includes(q.toLowerCase().trim())).slice(0, 40)
   const pick = (r: Rec) => {
     onClose()
-    if (what === 'claim') openForm({ type: 'claim', parent: r.id, then: () => saved ? saved('Claim saved', r.id) : go('r/' + r.id) })
+    if (what === 'off') { const c = dayOff(ix, r, iso(new Date())); if (c) void attempt(apply(c).then(() => saved?.(c.say, r.id))); else saved ? saved('That day off is noted already', r.id) : toast('That day off is noted already') }
+    else if (what === 'claim') openForm({ type: 'claim', parent: r.id, then: () => saved ? saved('Claim saved', r.id) : go('r/' + r.id) })
     else openAct({ rec: r, f: finish(r, what === 'pay' ? 'next_due' : 'service_due')!, own: what === 'serve', then: say => saved ? saved(say, r.id) : undefined })
   }
   return <Dialog title={h.ask} onClose={onClose} className="menu"><div className="dialog-body">{all.length > 6 && <input data-first type="search" aria-label="Search" placeholder="Search" value={q} onChange={e => setQ(e.target.value)} />}

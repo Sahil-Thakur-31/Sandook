@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { letter, ombudsman, papersFor } from '../shared/complain.ts'
+import { familyFile } from '../shared/family.ts'
+import * as H from '../shared/helpers.ts'
 import * as L from '../shared/logic.ts'
 import { reminders } from '../shared/reminders.ts'
 import { clean, DOC_TYPES, MODULES, TYPES, type Op, type Rec, type RecordType } from '../shared/schema.ts'
@@ -142,4 +145,45 @@ test('spending: the bars add up to the total in every period', () => {
   for (const p of ['90', '365', 'fy', 'all'] as Period[]) { const s = spendStats(ix, fromOf(p, T), T); assert.equal(fill(buckets(p, T, s.first), s.items).reduce((a, x) => a + x.value, 0), s.total, p) }
   const fy = spendStats(ix, fromOf('fy', T), T); assert.equal(fy.total, 1300); assert.equal(fy.year, 1300); assert.equal(fy.blank, 1); assert.deepEqual(fy.kinds, [{ label: 'Things bought', value: 1000 }, { label: 'Rent', value: 300 }])
   assert.deepEqual(ticks(435), [0, 100, 200, 300, 400, 500]); assert.deepEqual(ticks(0), [0, 1])
+})
+
+test('household help: days off, a cut only when agreed, and the advance carries on until it is taken back', () => {
+  let h = rec('helper', { title: 'Sunita', pay: 6000, days_ok: 2, status: 'Working', created: '2026-10-05T00:00:00Z' }), rs = [h], ix = at(...rs)
+  const go = (c: L.Change | null) => { rs = apply(rs, c!.ops); ix = at(...rs) }
+  for (const d of ['2026-11-03', '2026-11-10', '2026-11-20']) go(H.dayOff(ix, h, d)); go(H.dayOff(ix, h, '2026-11-21', true))
+  assert.equal(H.dayOff(ix, h, '2026-11-03'), null); assert.equal(H.daysOff(ix, h.id, '2026-11'), 3.5); assert.equal(H.daysOff(ix, h.id, '2026-12'), 0)
+  assert.deepEqual([H.monthOf(ix, h, '2026-11').cut, H.monthOf(ix, h, '2026-11').due], [0, 6000]); assert.deepEqual([H.monthOf(ix, { ...h, cut: 200 }, '2026-11').cut, H.monthOf(ix, { ...h, cut: 200 }, '2026-11').due], [300, 5700]); assert.equal(H.monthOf(ix, { ...h, cut: 99999 }, '2026-11').due, 0)
+  // The same day noted on two phones.
+  assert.equal(H.daysOff(at(...rs, rec('absence', { date: '2026-11-03' }, h.id)), h.id, '2026-11'), 3.5)
+  go(H.payHelper(h, { kind: 'Advance', amount: 5000, date: '2026-10-20' })); assert.equal(H.advanceLeft(ix, h.id), 5000)
+  assert.deepEqual(H.unpaidMonths(ix, h, T), ['2026-10', '2026-11']); assert.equal(H.nextToPay(ix, h, T), '2026-10')
+  go(H.payHelper(h, { kind: 'Salary', amount: 4000, date: '2026-11-01', month: '2026-10', taken_back: 2000 })); assert.equal(H.advanceLeft(ix, h.id), 3000); assert.equal(H.nextToPay(ix, h, T), '2026-11')
+  const c = H.payHelper(h, { kind: 'Salary', amount: 6000, date: '2026-12-01', month: '2026-11' }), before = rs; go(c); assert.deepEqual(H.unpaidMonths(ix, h, T), []); assert.equal(H.nextToPay(ix, h, T), '2026-12'); assert.deepEqual(apply(rs, c.undo).map(bare), before.map(bare))
+  assert.equal(spendStats(ix, '', T).kinds.find(k => k.label === 'Household help')?.value, 15000)
+})
+test('household help: pay is asked for once the month is over, and never for months before it was added', () => {
+  const h = rec('helper', { title: 'Sunita', pay: 6000, created: '2026-12-10T00:00:00Z', started: '2020-01-01' }), k = (day: string, ...more: Rec[]) => alerts([h, ...more], day).map(a => [a.level, a.detail])
+  assert.deepEqual(k('2026-12-31'), []); assert.deepEqual(k('2027-01-01'), [['soon', 'December 2026. ₹6,000.']]); assert.equal(k('2027-01-06')[0][0], 'now'); assert.match(k('2027-02-02')[0][1] as string, /2 months, from December 2026/)
+  assert.deepEqual(k('2027-01-06', rec('wage', { kind: 'Salary', month: '2026-12', amount: 6000, date: '2027-01-02' }, h.id)), []); assert.deepEqual(alerts([{ ...h, status: 'Stopped' }], '2027-01-06'), []); assert.deepEqual(alerts([{ ...h, pay: undefined }], '2027-01-06'), [])
+})
+test('accounts: maturity is announced, a missing nominee is only something to tidy, a closed one is silent', () => {
+  const fd = rec('account', { title: 'FD', kind: 'Fixed deposit', matures: '2027-01-08' }), all = (r: Rec) => L.attention(at(r), {}, T).map(a => a.key.split(':')[0]).sort()
+  assert.deepEqual(all(fd), ['matures', 'nominee']); assert.deepEqual(all({ ...fd, nominee: 'Asha', matures: '2027-03-01' }), []); assert.deepEqual(all({ ...fd, status: 'Closed' }), []); assert.deepEqual(all(rec('account', { kind: 'Loan' })), [])
+  assert.equal(L.calendar(at(fd), T)[0].label, 'Matures'); assert.equal(L.finishOf(L.calendar(at(fd), T)[0])!.how, 'date')
+})
+test('family file: what is owned, owed and paid by itself, and what is missing', () => {
+  const sb = rec('account', { title: 'Salary', kind: 'Savings account', company: 'Bank', nominee: 'Asha', papers_at: 'Blue file' }), loan = rec('account', { title: 'Home loan', kind: 'Loan', company: 'Bank', papers_at: 'Blue file' }), fd = rec('account', { title: 'FD', kind: 'Fixed deposit' }), old = rec('account', { title: 'Old', status: 'Closed' })
+  const life = rec('policy', { title: 'Term', kind: 'Life' }), health = rec('policy', { title: 'Health', kind: 'Health' }), net = rec('bill', { title: 'Internet', next_due: T, auto_pay: true }), rent = rec('bill', { title: 'Electricity', next_due: T }), pan = rec('document', { title: 'PAN', kind: 'PAN' }), will = rec('document', { title: 'Will', kind: 'Will', original_at: 'Locker' })
+  const f = familyFile(at(sb, loan, fd, old, life, health, rent, net, pan, will))
+  assert.deepEqual([f.have.map(x => x.title), f.owe.map(x => x.title), f.bills.map(x => x.title), f.docs.map(x => x.title)], [['FD', 'Salary'], ['Home loan'], ['Internet', 'Electricity'], ['Will']])
+  assert.deepEqual(f.gaps.map(g => `${g.rec.title}. ${g.what}`), ['FD. Not noted: nominee, bank or company, where the papers are', 'Term. Not noted: nominee', 'PAN. Not noted: where the original is'])
+})
+test('a refused claim: a month for the insurer, then a year for the ombudsman', () => {
+  const p = rec('policy', { title: 'Cover', kind: 'Health', insurer: 'Contoso', policy_no: 'P1', next_due: '2027-12-01' }), c = rec('claim', { title: 'Surgery', status: 'Refused', claim_no: 'C9', asked: 48500, complained_on: '2026-11-30' }, p.id)
+  assert.equal(ombudsman(rec('claim', {}), T), null); assert.deepEqual(ombudsman(c, T), { from: '2026-12-30', until: '2027-12-30', open: false, over: false }); assert.equal(ombudsman(c, '2026-12-30')!.open, true); assert.equal(ombudsman(c, '2027-12-31')!.over, true)
+  assert.deepEqual(ombudsman({ ...c, answered_on: '2026-12-10' }, T), { from: '2026-12-10', until: '2027-12-10', open: true, over: false }); assert.equal(ombudsman({ ...c, answered_on: '2027-02-10' }, T)!.from, '2026-12-30')
+  const k = (day: string, x = c) => L.attention(at(p, x), {}, day).filter(a => a.key.startsWith('ombudsman')).map(a => a.level)
+  assert.deepEqual([k(T), k('2026-12-30'), k('2027-03-01'), k('2027-12-10'), k('2028-01-01'), k('2027-01-02', { ...c, status: 'Paid' })], [[], ['soon'], ['tidy'], ['soon'], [], []])
+  const l = letter(at(p, c), c, T); for (const x of ['Contoso', 'P1', 'C9', '₹48,500', 'refused', '[your reason]']) assert.ok(l.includes(x), x); assert.ok(!/undefined|null/.test(l + letter(at(p), rec('thing', { title: 'Fridge' }), T)))
+  assert.deepEqual(papersFor(at(p, c, rec('document', { kind: 'Policy document', links: [p.id] })), c).map(x => x.have), [true, false, false, false])
 })

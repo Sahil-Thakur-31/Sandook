@@ -7,7 +7,7 @@ import { ApiError, askDiscard, attempt, save, toast, useIx } from './store.ts'
 import { Dialog, ICONS } from './ui.tsx'
 
 /** Things a document, bill or policy can belong to. */
-const LINKABLE = TYPES.filter(t => !['document', 'payment', 'medicine'].includes(t))
+const LINKABLE = TYPES.filter(t => !['document', 'payment', 'medicine', 'absence', 'wage'].includes(t))
 const CREATABLE: RecordType[] = ['contact', 'person']
 
 /** A typed date that cannot be read, such as 31 November. */

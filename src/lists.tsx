@@ -1,8 +1,10 @@
 import { ChevronRight, FileUp, Plus, Search } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { wantsNominee } from '../shared/family.ts'
+import { daysOff, unpaidMonths } from '../shared/helpers.ts'
 import { useFlip } from './motion.ts'
 import { addDays, calendar, calState, daysBetween, inbox, isOver, isPrivate, jobsOf, relative, search, warrantyOf, type Index } from '../shared/logic.ts'
-import { DOC_GROUPS, fieldOf, MODULES, type Rec, type RecordType } from '../shared/schema.ts'
+import { DOC_GROUPS, fieldOf, MODULES, OWED, type Rec, type RecordType } from '../shared/schema.ts'
 import { StatusSelect } from './detail.tsx'
 import { addFiles, DropTarget, openForm, preview, SnapButton } from './files.tsx'
 import { DEVICE, PHONE, go, link, useIx, useToday } from './store.ts'
@@ -24,16 +26,18 @@ function info(ix: Index, r: Rec, today: string): ReactNode {
     case 'health': return r.follow_up && !r.follow_done ? when(r.follow_up, 'Follow up') : null
     case 'medicine': return r.runs_out ? when(r.runs_out, r.runs_out < today ? 'Ran out' : 'Runs out') : null
     case 'contact': { const n = jobsOf(ix, r.id).length; return n ? plural(n, 'job') : null }
+    case 'account': return r.matures ? when(r.matures, OWED.includes(r.kind) ? r.matures < today ? 'Ended' : 'Ends' : r.matures < today ? 'Matured' : 'Matures') : !wantsNominee(r) || r.nominee ? null : 'No nominee noted'
+    case 'helper': { const late = unpaidMonths(ix, r, today), off = daysOff(ix, r.id, today.slice(0, 7)); return late.length && r.pay ? <span className="close">Pay due</span> : off ? `${off} off this month` : null }
     default: return null
   }
 }
 export function Rows({ rs }: { rs: Rec[] }) {
   const ix = useIx(), today = useToday(), flip = useFlip<HTMLUListElement>()
-  return <ul className="list" ref={flip}>{rs.map(r => { const sk = MODULES[r.type].statusKey, s = sk && r[sk], usual = r.type !== 'health' && !isOver(r); return <li key={r.id} data-flip={r.id}><a href={link(r)}><Tile t={r.type} /><span className="grow"><strong>{r.title}</strong><small>{subtitle(r)}</small></span><span className="end">{isPrivate(id => ix.byId.get(id), r) && !MODULES[r.type].private && <OnlyMe />}<span className="info">{info(ix, r, today)}</span>{s && !usual && <Status s={s} />}</span><ChevronRight className="go" size={16} aria-hidden /></a>{r.type === 'contact' && r.phone && <Call to={r.phone} name={r.title} />}</li> })}</ul>
+  return <ul className="list" ref={flip}>{rs.map(r => { const sk = MODULES[r.type].statusKey, s = sk && r[sk], usual = r.type !== 'health' && !isOver(r); return <li key={r.id} data-flip={r.id}><a href={link(r)}><Tile t={r.type} /><span className="grow"><strong>{r.title}</strong><small>{subtitle(r)}</small></span><span className="end">{isPrivate(id => ix.byId.get(id), r) && !MODULES[r.type].private && <OnlyMe />}<span className="info">{info(ix, r, today)}</span>{s && !usual && <Status s={s} />}</span><ChevronRight className="go" size={16} aria-hidden /></a>{(r.type === 'contact' || r.type === 'helper') && r.phone && <Call to={r.phone} name={r.title} />}</li> })}</ul>
 }
 
 /** What the buttons above a list narrow it by. */
-const BY: Partial<Record<RecordType, string>> = { thing: 'room', bill: 'kind', policy: 'kind', health: 'person', medicine: 'person', contact: 'kind' }
+const BY: Partial<Record<RecordType, string>> = { thing: 'room', bill: 'kind', policy: 'kind', account: 'kind', health: 'person', medicine: 'person', contact: 'kind' }
 /** Lists that read by what comes first rather than by name. */
 const SOONEST: Partial<Record<RecordType, string>> = { bill: 'next_due', policy: 'next_due', medicine: 'runs_out' }
 export function ListPage({ type }: { type: RecordType }) {

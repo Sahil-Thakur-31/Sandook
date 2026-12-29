@@ -125,3 +125,10 @@ test('three rounds of random edits on two phones always end up the same', async 
     }
   }
 })
+test('accounts and household help: shared, backed up and restored whole; a private account stays behind', async () => {
+  const a = phone(), b = phone(), p = make(a, 'person', { title: 'Asha' }), acc = make(a, 'account', { title: 'FD', kind: 'Fixed deposit', number: '0982', nominee: 'Ravi', holder: p.id, matures: '2027-01-05' }); make(a, 'account', { title: 'Hidden account', only_me: true })
+  const h = make(a, 'helper', { title: 'Sunita', pay: 6000, days_ok: 2, cut: 200 }); make(a, 'absence', { title: 'Half day off', date: '2026-12-10', half: true }, h.id); make(a, 'wage', { title: 'December 2026', kind: 'Salary', amount: 4000, month: '2026-12', taken_back: 1000, date: '2026-12-31' }, h.id); make(a, 'bill', { title: 'Rent', paid_from: acc.id })
+  const sent = await send(a, b); assert.deepEqual([sent.added.length, sent.skipped], [6, 0]); assert.ok(!JSON.stringify(b.state()).includes('Hidden account')); assert.equal((await send(b, a)).changed.length, 0)
+  const w = b.state().records.find(r => r.type === 'wage')!; assert.deepEqual([w.parent, w.month, w.taken_back], [h.id, '2026-12', 1000])
+  const c = phone(), { readFile } = await import('node:fs/promises'); await c.importZip(new Uint8Array(await readFile(join(a.dir, 'backups', await a.zipToDisk('t.zip'))))); assert.equal(seen(c), seen(a))
+})

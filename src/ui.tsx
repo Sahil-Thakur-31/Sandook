@@ -1,4 +1,4 @@
-import { AlertTriangle, Car, Check, CircleHelp, Copy, FileText, HeartPulse, IndianRupee, Lock, Phone, Pill, Receipt, ShieldCheck, ShieldQuestion, UserRound, WashingMachine, Wrench, X, type LucideIcon } from 'lucide-react'
+import { AlertTriangle, Car, Check, CalendarOff, CircleHelp, Copy, FileText, HandCoins, HandHelping, HeartPulse, IndianRupee, Landmark, Lock, Phone, Pill, Receipt, ShieldCheck, ShieldQuestion, UserRound, WashingMachine, Wrench, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { iso } from '../shared/logic.ts'
@@ -7,12 +7,12 @@ import { leaveDialog, leaveToast, narrow, useCount } from './motion.ts'
 import { dismiss, getIx, link, toast, useAsk, useIx, useToasts, type Toast } from './store.ts'
 
 export const ICONS: Record<RecordType, LucideIcon> = {
-  thing: WashingMachine, vehicle: Car, service: Wrench, bill: Receipt, payment: IndianRupee, policy: ShieldCheck, claim: ShieldQuestion,
-  person: UserRound, health: HeartPulse, medicine: Pill, contact: Phone, document: FileText,
+  thing: WashingMachine, vehicle: Car, service: Wrench, bill: Receipt, payment: IndianRupee, policy: ShieldCheck, claim: ShieldQuestion, account: Landmark,
+  person: UserRound, health: HeartPulse, medicine: Pill, contact: Phone, helper: HandHelping, absence: CalendarOff, wage: HandCoins, document: FileText,
 }
 /** Each part of the app has its own colour. It marks icons, meters and the light at the top of a page. */
 export type Area = 'app' | 'home' | 'money' | 'people' | 'vault'
-const IN: Record<RecordType, Area> = { thing: 'home', vehicle: 'home', service: 'home', bill: 'money', payment: 'money', policy: 'money', claim: 'money', person: 'people', health: 'people', medicine: 'people', contact: 'people', document: 'vault' }
+const IN: Record<RecordType, Area> = { thing: 'home', vehicle: 'home', service: 'home', bill: 'money', payment: 'money', policy: 'money', claim: 'money', account: 'money', helper: 'people', absence: 'people', wage: 'people', person: 'people', health: 'people', medicine: 'people', contact: 'people', document: 'vault' }
 export const areaOf = (t: RecordType): Area => IN[t]
 export const Tile = ({ t, className = '' }: { t: RecordType; className?: string }) => { const I = ICONS[t]; return <span className={`tile ${className}`} data-area={areaOf(t)} aria-hidden><I /></span> }
 
@@ -63,7 +63,7 @@ export function subtitle(r: Rec) {
 
 // Status -----------------------------------------------------------------------------------------
 const GOOD = ['Paid', 'Paid in part', 'Approved']
-const LIVE = ['In use', 'Active', 'Taking', 'Filed', 'Getting papers', 'More papers asked']
+const LIVE = ['In use', 'Active', 'Taking', 'Working', 'Filed', 'Getting papers', 'More papers asked']
 const BAD = ['Lapsed', 'Refused']
 export const tone = (s?: string) => !s ? 'none' : GOOD.includes(s) ? 'good' : LIVE.includes(s) ? 'live' : BAD.includes(s) ? 'bad' : 'none'
 export const Status = ({ s }: { s?: string }) => s ? <span className={`status ${tone(s)}`}>{tone(s) === 'good' ? <Check size={12} strokeWidth={3} aria-hidden /> : tone(s) === 'bad' ? <X size={12} strokeWidth={3} aria-hidden /> : <i aria-hidden />}{s}</span> : null

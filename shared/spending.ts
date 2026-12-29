@@ -37,6 +37,7 @@ export function spends(ix: Index, today = '9999-12-31'): Spend[] {
     if (r.type === 'payment') { const p = ix.byId.get(r.parent!); add(r, r.date, r.amount, p?.type === 'policy' ? 'Insurance' : p?.kind ?? 'Other bills') }
     if (r.type === 'service') add(r, r.date, r.cost, 'Service and repair')
     if (r.type === 'thing' || r.type === 'vehicle') add(r, r.bought_on, r.price, r.type === 'thing' ? 'Things bought' : 'Vehicles bought')
+    if (r.type === 'wage') add(r, r.date, r.amount, 'Household help')
     if (r.type === 'health') add(r, r.date, r.cost, 'Health')
   }
   return out.sort((a, b) => b.date.localeCompare(a.date))
