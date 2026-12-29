@@ -1,9 +1,9 @@
 // The app lock. The phone itself checks the finger, face or PIN; Sandook only hears yes or no.
 import * as Auth from 'expo-local-authentication'
-import * as Screen from 'expo-screen-capture'
 import { useEffect, useRef, useState } from 'react'
 import { AppState, BackHandler, Platform, View } from 'react-native'
 import { getLocal, oldLock, setLocal } from './backend'
+import { cover as native } from './cover'
 import { live } from './data.ts'
 import { useTheme } from './theme.ts'
 import { Btn, Logo, T } from './ui.tsx'
@@ -15,8 +15,7 @@ export const useLocked = shut.use, useLockOn = chosen.use
 /** False when the phone has no screen lock, because then there is nothing to ask for. */
 export const canLock = async () => !WEB && await Auth.getEnrolledLevelAsync() !== Auth.SecurityLevel.NONE
 const check = async (why: string) => (await Auth.authenticateAsync({ promptMessage: why, cancelLabel: 'Cancel', disableDeviceFallback: false })).success
-/** Hides the page in the list of open apps. Android can only do that by stopping screenshots too. */
-const cover = (on: boolean) => { if (WEB) return; void (Platform.OS === 'ios' ? on ? Screen.enableAppSwitcherProtectionAsync() : Screen.disableAppSwitcherProtectionAsync() : on ? Screen.preventScreenCaptureAsync('lock') : Screen.allowScreenCaptureAsync('lock')).catch(() => {}) }
+const cover = (on: boolean) => { if (!WEB) void native(on).catch(e => console.warn('The page is not hidden in the list of open apps', e)) }
 /** Turning it on or off both need the finger, face or PIN. */
 export async function setLock(on: boolean) { if (!await check(on ? 'Turn on the app lock' : 'Turn off the app lock')) return; setLocal('lock', on); chosen.set(on); cover(on) }
 /** Locks again after a minute away. */

@@ -9,3 +9,6 @@ dist/
 *.p12
 *.mobileprovision
 credentials.json
+# Build output of our own native parts.
+/modules/*/android/build/
+/modules/*/android/.cxx/
