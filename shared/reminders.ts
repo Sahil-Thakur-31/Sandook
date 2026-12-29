@@ -28,7 +28,7 @@ export function reminders(ix: Index, settings: Settings, today: string, days = H
       const eve = all.filter(a => a.critical && a.date === addDays(day, 1)); if (r.evening && eve.length) evenings.push(say(day, eve, open, 'due tomorrow'))
       before = new Map(all.map(a => [a.key, a]))
     }
-    mornings.push({ day: addDays(today, days + 1), n: 0, title: 'Open Gharbook to keep reminders coming', lines: [`It has not been opened for ${days} days, so it does not know what comes next.`] })
+    mornings.push({ day: addDays(today, days + 1), n: 0, title: 'Open the app to keep reminders coming', lines: [`It has not been opened for ${days} days, so it does not know what comes next.`] })
   }
   return { v: 1, on: !!r.on, at: r.at ?? '08:00', evening: !!r.evening, mornings, evenings, until: addDays(today, days) }
 }

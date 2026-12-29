@@ -1,0 +1,9 @@
+{
+  "cli": { "appVersionSource": "local", "requireCommit": true },
+  "build": {
+    "base": { "env": { "EXPO_NO_TELEMETRY": "1" } },
+    "simulator": { "extends": "base", "distribution": "internal", "ios": { "simulator": true } },
+    "iphone": { "extends": "base", "distribution": "internal" },
+    "store": { "extends": "base", "distribution": "store" }
+  }
+}

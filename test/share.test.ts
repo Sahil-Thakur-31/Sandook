@@ -100,7 +100,7 @@ test('paying the same month on both phones shows both payments, and the due date
 })
 test('a strange or damaged share file changes nothing', async () => {
   const a = phone(); make(a, 'thing', { title: 'Fridge' }); const before = seen(a), wrap = async (o: unknown, extra = {}) => lock(zipSync({ 'share.json': strToU8(JSON.stringify(o)), ...extra }), PASS, 1000)
-  await assert.rejects(a.openShare(strToU8('nope')), /not a Gharbook share/); await assert.rejects(a.openShare(await a.exportWhole()), /full backup, not a share/); await assert.rejects(a.openShare((await a.share(null, PASS)).bytes, 'wrong one'), /does not open/); await assert.rejects(a.importZip((await a.share(null, PASS)).bytes, PASS), /share file, not a backup/)
+  await assert.rejects(a.openShare(strToU8('nope')), /not a share file from this app/); await assert.rejects(a.openShare(await a.exportWhole()), /full backup, not a share/); await assert.rejects(a.openShare((await a.share(null, PASS)).bytes, 'wrong one'), /does not open/); await assert.rejects(a.importZip((await a.share(null, PASS)).bytes, PASS), /share file, not a backup/)
   await assert.rejects(a.openShare(await wrap({ app: 'gharbook-share', version: 2, records: [] }), PASS), /newer version/)
   const id = () => crypto.randomUUID(), base = { parent: null, created: '2027-01-01T00:00:00.000Z', updated: '2027-01-01T00:00:00.000Z', deleted: null, clock: {} }
   const p = await a.openShare(await wrap({ app: 'gharbook-share', version: 1, records: [{ ...base, id: '../x', type: 'thing', data: { title: 'x' } }, { ...base, id: id(), type: 'rocket', data: { title: 'x' } }, { ...base, id: id(), type: 'thing', data: { title: '' } }, { ...base, id: id(), type: 'payment', parent: id(), data: { title: 'lost' } },

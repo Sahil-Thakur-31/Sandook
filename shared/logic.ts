@@ -301,7 +301,7 @@ export function toIcs(items: CalItem[], stamp: Date): string {
   // Lines longer than 75 bytes must be folded, without splitting a character.
   const fold = (s: string) => { const enc = new TextEncoder(); let out = '', n = 0; for (const ch of s) { const b = enc.encode(ch).length; if (n + b > 74) { out += '\r\n '; n = 1 } out += ch; n += b } return out }
   const day = (s: string) => s.replace(/-/g, '')
-  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Gharbook//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Gharbook']
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Gharbook//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Home dates']
   for (const c of items) {
     L.push('BEGIN:VEVENT', `UID:${c.rec.id}-${c.label.replace(/\W+/g, '-').toLowerCase()}@gharbook.local`, `DTSTAMP:${stamp.toISOString().replace(/[-:]|\.\d+/g, '')}`)
     if (c.time && !c.end) L.push(`DTSTART:${day(c.date)}T${c.time.replace(':', '')}00`, 'DURATION:PT1H')

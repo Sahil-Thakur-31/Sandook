@@ -1,0 +1,29 @@
+// Sandook was called Gharbook before version 2. The hidden names (app ID, address, key) stay, so it updates that app and keeps its records.
+// GHARBOOK_TEST=1 makes a second app that sits beside the real one and never touches its records.
+const test = process.env.GHARBOOK_TEST === '1', id = test ? 'app.gharbook.test' : 'app.gharbook', name = test ? 'Sandook test' : 'Sandook'
+const camera = 'Sandook uses the camera to photograph bills and papers. Photos stay on this phone.', photos = 'Sandook saves the photos of bills and papers that you choose.'
+// The project ID that "eas init" shows. Needed only to build on Expo's computers. See docs/IPHONE.md.
+const project = ''
+module.exports = {
+  name, slug: 'sandook', version: '2.0.0', scheme: 'gharbook', orientation: 'default', userInterfaceStyle: 'automatic', icon: './assets/icon.png', platforms: ['ios', 'android', 'web'],
+  ios: { bundleIdentifier: id, supportsTablet: true, buildNumber: String(Math.floor(Date.now() / 60000)), infoPlist: { UIViewControllerBasedStatusBarAppearance: true } },
+  android: {
+    // Minutes since 1970, the same count as the Android app before this one, so it can update it.
+    package: id, versionCode: Math.floor(Date.now() / 60000), allowBackup: false, adaptiveIcon: { foregroundImage: './assets/front.png', monochromeImage: './assets/front.png', backgroundColor: '#0b6f5b' },
+    // Records never leave the phone by themselves: without INTERNET, Android itself makes sure of it.
+    blockedPermissions: ['INTERNET', 'ACCESS_NETWORK_STATE', 'ACCESS_WIFI_STATE', 'RECORD_AUDIO', 'READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE', 'READ_MEDIA_IMAGES', 'READ_MEDIA_VIDEO', 'READ_MEDIA_AUDIO', 'SYSTEM_ALERT_WINDOW', 'DETECT_SCREEN_CAPTURE'].map(p => 'android.permission.' + p).concat('com.google.android.c2dm.permission.RECEIVE'),
+  },
+  ...(project ? { extra: { eas: { projectId: project } } } : {}),
+  plugins: [
+    './plugins/signing.js', './plugins/shortpaths.js',
+    ['expo-splash-screen', { image: './assets/splash.png', imageWidth: 120, backgroundColor: '#f3f6f4', dark: { image: './assets/splash.png', backgroundColor: '#0d1412' } }],
+    ['expo-image-picker', { cameraPermission: camera, photosPermission: photos, microphonePermission: false }], ['expo-local-authentication', { faceIDPermission: 'Sandook asks for Face ID when its lock is on.' }],
+    ['expo-notifications', { icon: './assets/mark.png', color: '#0b6f5b', defaultChannel: 'due' }], 'expo-sqlite', 'expo-sharing', 'expo-font', 'react-native-quick-crypto',
+    './plugins/widgets.js',
+    ['expo-widgets', { enableAndroid: true, bundleIdentifier: id + '.widgets', groupIdentifier: 'group.' + id, widgets: [
+      { name: 'GharbookDue', displayName: 'What is due', description: 'Late and coming up', ios: { supportedFamilies: ['systemSmall', 'systemMedium', 'systemLarge'] }, android: { targetCellWidth: 4, targetCellHeight: 3, minWidth: 180, minHeight: 110, resizeMode: 'both' } },
+      { name: 'GharbookAdd', displayName: 'Quick add', description: 'Photo of a bill, paid a bill, repair, and more', ios: { supportedFamilies: ['systemMedium'] }, android: { targetCellWidth: 4, targetCellHeight: 1, minWidth: 250, minHeight: 60, resizeMode: 'horizontal' } },
+    ] }],
+    ['expo-build-properties', { android: { minSdkVersion: 26, enableMinifyInReleaseBuilds: true, enableShrinkResourcesInReleaseBuilds: true, buildArchs: ['arm64-v8a'] } }],
+  ],
+}

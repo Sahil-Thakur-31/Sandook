@@ -180,7 +180,7 @@ export const MODULES: Record<RecordType, Module> = {
       text('title', 'What happened', { required: true, quick: true }), select('status', 'Status', CLAIM_STATUS, { quick: true }), text('claim_no', 'Claim number', { id: true, quick: true }), date('filed_on', 'Filed on', { quick: true }),
       money('asked', 'Amount asked', { quick: true }), money('received', 'Amount received', { quick: true }), date('received_on', 'Received on'), date('follow_up', 'Follow up on', { cal: 'Claim follow-up', quick: true }),
       ref('person', 'Person', 'person'), ref('contact', 'Contact', 'contact'), long('reason', 'If refused or cut, why'),
-      date('complained_on', 'Complained to the insurer on', { group: 'If you disagree', hint: 'The insurer has a month to answer. Gharbook then says when the ombudsman can be asked' }), text('complaint_no', 'Complaint number', { id: true, group: 'If you disagree' }), date('answered_on', 'Insurer refused the complaint on', { group: 'If you disagree', hint: 'Leave empty if there was no answer' }), notes, onlyMe,
+      date('complained_on', 'Complained to the insurer on', { group: 'If you disagree', hint: 'The insurer has a month to answer. The app then says when the ombudsman can be asked' }), text('complaint_no', 'Complaint number', { id: true, group: 'If you disagree' }), date('answered_on', 'Insurer refused the complaint on', { group: 'If you disagree', hint: 'Leave empty if there was no answer' }), notes, onlyMe,
     ],
   },
   account: {

@@ -129,7 +129,7 @@ test('reminders: one summary a morning, no nagging, and the evening before for w
   const s = { remind: { on: true, at: '07:30', evening: true } }, b = rec('bill', { title: 'Rent', next_due: '2027-01-05', every: 'Every month', amount: 10 }), r = reminders(at(b), s, T, 20)
   // Notice at 5 days, urgent the day before, on the day, then 1, 3, 7 and 14 days late.
   assert.deepEqual(r.mornings.map(m => m.day), ['2026-12-31', '2027-01-04', '2027-01-05', '2027-01-06', '2027-01-08', '2027-01-12', '2027-01-19']); assert.deepEqual(r.evenings.map(m => m.day), ['2027-01-04'])
-  assert.equal(r.mornings.at(-1)!.title, 'Open Gharbook to keep reminders coming')
+  assert.equal(r.mornings.at(-1)!.title, 'Open the app to keep reminders coming')
   assert.equal(reminders(at(b), {}, T).mornings.length, 0)
   const f = rec('health', { title: 'Dr. Rao visit', follow_up: '2026-12-30' }), one = reminders(at(f), { ...s, widgets: { details: true } }, T).mornings[0]; assert.ok(one.title.includes('Dr. Rao visit'), one.title); assert.ok(one.lines[0].startsWith(one.title))
   const m = rec('medicine', { title: 'Metformin', runs_out: '2026-12-30', only_me: true }); assert.ok(!JSON.stringify(reminders(at(m), s, T)).includes('Metformin')); assert.ok(JSON.stringify(reminders(at(m), { ...s, widgets: { details: true } }, T)).includes('Metformin'))

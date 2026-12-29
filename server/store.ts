@@ -305,7 +305,7 @@ export class Store {
     let entries: Record<string, Uint8Array>
     try { entries = unzipSync(bytes) } catch { throw new Bad('That is not a readable zip file') }
     if (entries['share.json']) throw new Bad('That is a share file, not a backup. Open it under Share with family.')
-    if (!entries['records.json']) throw new Bad('That zip is not a Gharbook backup: records.json is missing')
+    if (!entries['records.json']) throw new Bad('That zip is not a backup from this app: records.json is missing')
     let dump: Dump
     try { dump = JSON.parse(strFromU8(entries['records.json'])) } catch { throw new Bad('records.json in that backup is damaged') }
     const files: Record<string, Uint8Array> = {}
@@ -317,8 +317,8 @@ export class Store {
     return this.replaceAll(dump, files)
   }
   private async replaceAll(dump: Dump, files: Record<string, Uint8Array>) {
-    if (dump?.app !== 'gharbook' || !Array.isArray(dump.records)) throw new Bad('That is not a Gharbook backup')
-    if (dump.version > 1) throw new Bad('That backup was made by a newer version of Gharbook')
+    if (dump?.app !== 'gharbook' || !Array.isArray(dump.records)) throw new Bad('That is not a backup from this app')
+    if (dump.version > 1) throw new Bad('That backup was made by a newer version of the app')
     for (const r of dump.records) {
       if (!UUID.test(r.id) || !TYPES.includes(r.type as RecordType) || typeof r.data !== 'string') throw new Bad('That backup contains a record this version does not understand')
       const file = JSON.parse(r.data).file
@@ -379,11 +379,11 @@ export class Store {
   async openShare(input: Uint8Array, pass?: string): Promise<Preview> {
     const bytes = await openUp(input, pass)
     let entries: Record<string, Uint8Array>, raw: unknown
-    try { entries = unzipSync(bytes) } catch { throw new Bad('That is not a Gharbook share file') }
-    if (!entries['share.json']) throw new Bad(entries['records.json'] ? 'That is a full backup, not a share file. Restore it in Settings.' : 'That is not a Gharbook share file')
+    try { entries = unzipSync(bytes) } catch { throw new Bad('That is not a share file from this app') }
+    if (!entries['share.json']) throw new Bad(entries['records.json'] ? 'That is a full backup, not a share file. Restore it in Settings.' : 'That is not a share file from this app')
     try { raw = JSON.parse(strFromU8(entries['share.json'])) } catch { throw new Bad('That share file is damaged') }
-    if ((raw as Share)?.app === 'gharbook-share' && (raw as Share).version > 1) throw new Bad('That share file was made by a newer version of Gharbook. Update this one first.')
-    const read = readShare(raw); if (!read) throw new Bad('That is not a Gharbook share file')
+    if ((raw as Share)?.app === 'gharbook-share' && (raw as Share).version > 1) throw new Bad('That share file was made by a newer version of the app. Update this one first.')
+    const read = readShare(raw); if (!read) throw new Bad('That is not a share file from this app')
     const files: Record<string, Uint8Array> = {}
     for (const r of read.share.records) if (r.data?.file) {
       const sha = r.data.file.sha as string, b = entries[`files/${sha}`]
