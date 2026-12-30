@@ -9,7 +9,7 @@ import { go, open, snooze, useApp, useIx, useToday } from './data.ts'
 import { snap } from './files.tsx'
 import { openForm } from './form.tsx'
 import { face, useTheme, type Area } from './theme.ts'
-import { base, Btn, Card, fmtDate, fmtMoney, fmtMonth, Grow, IconBtn, Lines, Link, Mark, Note, Page, plural, Press, Row, T, Tile, weekday } from './ui.tsx'
+import { Act, base, Btn, Card, fmtDate, fmtMoney, fmtMonth, Grow, IconBtn, Lines, Link, Mark, Note, Page, plural, Press, Row, T, Tile, weekday } from './ui.tsx'
 
 const greeting = () => { const h = new Date().getHours(); return h >= 4 && h < 12 ? 'Good morning' : h >= 12 && h < 17 ? 'Good afternoon' : 'Good evening' }
 export function TodayPage({ find }: { find: () => void }) {
@@ -17,11 +17,10 @@ export function TodayPage({ find }: { find: () => void }) {
   if (!records.some(r => !r.deleted)) return <Page title="Sandook" find={find}><Welcome /></Page>
   // What is already listed above is not repeated beside it.
   const told = new Set(alerts.filter(a => a.level !== 'tidy' && a.date).map(a => `${a.rec?.id}${a.date}`)), soon = cal.filter(c => !c.done && c.date >= today && c.date <= addDays(today, 30) && !told.has(c.rec.id + c.date)), unsorted = inbox(ix).length
-  return <Page title={settings.home?.name || greeting()} find={find} sub={`${weekday(today)}, ${fmtDate(today)}`}>
+  return <Page title={settings.home?.name || greeting()} find={find} sub={`${weekday(today)}, ${fmtDate(today)}`} actions={<Act label="Photo of a bill or paper" icon={Camera} onPress={() => void snap()} />}>
     <Glance today={today} cal={cal} />
     <Card title="Needs attention">{alerts.length ? <Alerts alerts={alerts} today={today} /> : <T k="sub">Nothing needs you right now.</T>}</Card>
     <Card title="Next 30 days" action={<Link to="calendar">Calendar</Link>}>{soon.length ? <Agenda items={soon.slice(0, 7)} today={today} /> : <T k="sub">{told.size ? 'Nothing else coming up.' : 'No dates coming up.'}</T>}{soon.length > 7 && <T k="sub">And {soon.length - 7} more.</T>}</Card>
-    <Btn title="Photo of a bill or paper" icon={Camera} style={{ minHeight: 52 }} onPress={() => void snap()} />
     {unsorted > 0 && <Note onPress={() => go('list/document')}>{plural(unsorted, 'file')} waiting to be sorted</Note>}
     <Press onPress={() => go('emergency')} style={[base(t).note, { backgroundColor: t.roseBg, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50 }]}><Siren size={18} color={t.rose} /><T k="strong" color={t.rose}>Emergency page</T></Press></Page>
 }

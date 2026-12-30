@@ -26,8 +26,8 @@ Both keep the same kind of records and can open each other's backups and family 
   worked out from the pay, the agreed days off and the cut you set. Nothing is cut unless you enter it.
 - **When a warranty or claim is refused:** a letter filled in from your records, the papers to have ready, and who to go
   to next.
-- **On the phone:** app lock with fingerprint, face or phone PIN, photos of bills with the camera, and two home screen
-  widgets.
+- **On the phone:** app lock with fingerprint, face or phone PIN, photos of bills with the camera, and five home screen
+  widgets: what is due, next up, money, call, and quick add.
 
 Emergency numbers, complaint steps and time limits are for India.
 

@@ -13,10 +13,10 @@ import { openForm } from './form.tsx'
 import { Helper } from './helper.tsx'
 import { ageOf, Rows, StatusSelect } from './lists.tsx'
 import { face, ink, useTheme } from './theme.ts'
-import { Btn, Call, Card, Chip, Chips, Copyable, dots, Empty, Fact, Facts, fmtDate, fmtDay, fmtKm, fmtMoney, Grow, IconBtn, Item, Lines, Link, More, Note, OnlyMe, Page, plural, RecChip, Ring, Row, Status, subtitle, T, Tile, Value } from './ui.tsx'
+import { Act, Btn, Call, Card, Chip, Chips, Copyable, dots, Empty, Fact, Facts, fmtDate, fmtDay, fmtKm, fmtMoney, Grow, IconBtn, Item, Lines, Link, Mini, More, Note, OnlyMe, Page, plural, RecChip, Ring, Row, Status, subtitle, T, Tile, Value } from './ui.tsx'
 
 export const Edit = ({ r }: { r: Rec }) => <Row gap={0}><IconBtn icon={Pencil} size={16} label={`Edit ${r.title}`} onPress={() => openForm({ type: r.type, rec: r })} style={{ width: 38 }} /><IconBtn icon={Trash2} size={16} label={`Delete ${r.title}`} onPress={() => void remove(r)} style={{ width: 38 }} /></Row>
-export const AddBtn = ({ onPress, label }: { onPress: () => void; label: string }) => <Btn small title="Add" label={label} icon={Plus} onPress={onPress} />
+export const AddBtn = ({ onPress, label }: { onPress: () => void; label: string }) => <Mini label={label} icon={Plus} onPress={onPress} />
 const All = ({ n, all, onPress }: { n: number; all: boolean; onPress: () => void }) => <Link onPress={onPress}>{all ? 'Show fewer' : `Show all ${n}`}</Link>
 /** A large line with a smaller one under it, and what to do about it. */
 export const Due = ({ big, sub, children, more, h }: { big: string; sub?: ReactNode; children?: ReactNode; more?: ReactNode; h?: boolean }) => <View style={{ gap: 12 }}><View style={{ gap: 2 }}><T k={h ? 'h2' : 'big'} adjustsFontSizeToFit={!h} numberOfLines={h ? 3 : 2}>{big}</T>{typeof sub === 'string' ? <T k="sub">{sub}</T> : sub}{more}</View>{children && <Row wrap>{children}</Row>}</View>
@@ -37,7 +37,7 @@ const ELSEWHERE: Partial<Record<RecordType, string[]>> = {
 function Detail({ r, find }: { r: Rec; find: () => void }) {
   const ix = useIx(), mod = MODULES[r.type], skip = new Set(['title', mod.statusKey, 'links', 'only_me', ...(ELSEWHERE[r.type] ?? [])]), hidden = isPrivate(id => ix.byId.get(id), r), list = `list/${r.type}`
   const fields = mod.fields.filter(f => !skip.has(f.key) && !f.hidden && r[f.key] != null && r[f.key] !== false && !(Array.isArray(r[f.key]) && !r[f.key].length)), full = ['long', 'lines', 'refs']
-  return <Page title={r.title} deep={mod.plural} find={find} tile={<Tile t={r.type} size={52} />} sub={<View><T k="sub">{dots(mod.label, subtitle(r))}</T>{hidden && <OnlyMe />}</View>} actions={<>{mod.statusKey === 'status' && <View style={{ flexGrow: 1, minWidth: 150 }}><StatusSelect r={r} /></View>}<Btn title="Edit" icon={Pencil} onPress={() => openForm({ type: r.type, rec: r })} /><IconBtn icon={Trash2} label="Move to trash" onPress={() => void remove(r, () => go(list))} /></>}>
+  return <Page title={r.title} deep={mod.plural} find={find} tile={<Tile t={r.type} size={52} />} sub={<View><T k="sub">{dots(mod.label, subtitle(r))}</T>{hidden && <OnlyMe />}</View>} below={mod.statusKey === 'status' ? <StatusSelect r={r} /> : undefined} actions={<><Act label="Edit" icon={Pencil} onPress={() => openForm({ type: r.type, rec: r })} /><Act icon={Trash2} label="Move to trash" onPress={() => void remove(r, () => go(list))} /></>}>
     <Special r={r} />
     {fields.length > 0 && <Card title="Details"><Facts>{fields.map(f => <Fact key={f.key} label={f.label} full={full.includes(f.type)}><Value f={f} v={r[f.key]} /></Fact>)}</Facts></Card>}
     {r.type !== 'document' && <Papers r={r} />}<Linked r={r} /><History r={r} /></Page>

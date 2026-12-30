@@ -5,7 +5,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import * as ImagePicker from 'expo-image-picker'
 import * as IntentLauncher from 'expo-intent-launcher'
 import * as Sharing from 'expo-sharing'
-import { Camera, ExternalLink, Eye, FileUp, Images, Paperclip, Plus, RefreshCw } from 'lucide-react-native'
+import { Camera, Download, ExternalLink, Eye, FileUp, Images, Paperclip, Plus, RefreshCw, Send } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
 import { Image, Linking, Platform, useWindowDimensions, View } from 'react-native'
 import { docsOf, iso } from '../../shared/logic.ts'
@@ -15,7 +15,7 @@ import { ask, attempt, go, live, open, toast, upload, useIx } from './data.ts'
 import { Pdf } from './pdf'
 import { Sheet } from './sheet.tsx'
 import { useTheme } from './theme.ts'
-import { Btn, Card, Chips, dots, fmtDate, fmtSize, plural, Press, Row, T } from './ui.tsx'
+import { Btn, Card, Chips, dots, fmtDate, fmtSize, Mini, plural, Press, Row, T } from './ui.tsx'
 
 const shown = live<Rec | null>(null)
 export const preview = (r: Rec) => r.file ? shown.set(r) : open(r)
@@ -81,7 +81,7 @@ export function FileView({ d }: { d: Rec }) {
   const t = useTheme(); if (!d.file) return <Btn title="Add the file" icon={FileUp} onPress={() => addPaper({ document: d.id }, 'Add the file')} />
   const uri = fileUri(d)!, mime: string = d.file.mime, all = 'This type of file opens in another app.'
   return <View style={{ gap: 12 }}>{mime.startsWith('image/') ? <Photo uri={uri} title={d.title} /> : mime === 'application/pdf' ? <Pdf uri={uri} /> : mime.startsWith('text/') ? <TextFile d={d} /> : <T k="sub">{all}</T>}
-    <T k="small">{dots(d.file.name, fmtSize(d.file.size))}</T><Row wrap><Btn small title="Open in another app" icon={ExternalLink} onPress={() => void attempt((async () => openWith(copyOut(d), mime))())} /><Btn small title="Send" onPress={() => void attempt((async () => sendFile(copyOut(d), mime.split(';')[0]))())} />{Platform.OS === 'android' && <Btn small title="Save a copy" onPress={() => void attempt((async () => keepFile(copyOut(d), mime.split(';')[0]))())} />}</Row><View style={{ height: 0, backgroundColor: t.line }} /></View>
+    <T k="small">{dots(d.file.name, fmtSize(d.file.size))}</T><Row wrap><Mini label="Open in another app" icon={ExternalLink} onPress={() => void attempt((async () => openWith(copyOut(d), mime))())} /><Mini label="Send" icon={Send} onPress={() => void attempt((async () => sendFile(copyOut(d), mime.split(';')[0]))())} />{Platform.OS === 'android' && <Mini label="Save a copy" icon={Download} onPress={() => void attempt((async () => keepFile(copyOut(d), mime.split(';')[0]))())} />}</Row><View style={{ height: 0, backgroundColor: t.line }} /></View>
 }
 /** Fills the width, and never grows taller than most of the screen. */
 function Photo({ uri, title }: { uri: string; title: string }) {

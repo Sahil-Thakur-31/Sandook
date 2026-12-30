@@ -8,7 +8,7 @@ import { gridStart, MONTHS, shift, stateColor } from './pick.tsx'
 import { Foot, Sheet } from './sheet.tsx'
 import { face, useTheme } from './theme.ts'
 import { Agenda, DateTile } from './today.tsx'
-import { Btn, Card, fmtDate, fmtTime, Grow, IconBtn, Link, Page, plural, Press, Row, T, Tick } from './ui.tsx'
+import { Act, Btn, Card, fmtDate, fmtTime, Grow, IconBtn, Link, Page, plural, Press, Row, T, Tick } from './ui.tsx'
 
 const STATES = Object.keys(CAL_STATES) as CalState[]
 /** How many of these are in each state, the most pressing first. */
@@ -20,7 +20,7 @@ export function CalendarPage({ find }: { find: () => void }) {
   // Swiping sideways turns the month.
   const turn = useRef(show); turn.current = show; const at = useRef(ym); at.current = ym
   const swipe = useRef(PanResponder.create({ onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 18 && Math.abs(g.dx) > 2 * Math.abs(g.dy), onPanResponderRelease: (_, g) => { if (Math.abs(g.dx) > 50) turn.current(shift(at.current, g.dx < 0 ? 1 : -1)) } })).current
-  return <Page title="Calendar" find={find} actions={<Btn title="Add to calendar app" icon={CalendarPlus} onPress={() => ahead.length ? setSending(true) : toast('No upcoming dates yet. Add a bill or an expiry date first.')} />}>
+  return <Page title="Calendar" find={find} actions={<Act label="Add to calendar app" icon={CalendarPlus} onPress={() => ahead.length ? setSending(true) : toast('No upcoming dates yet. Add a bill or an expiry date first.')} />}>
     <Card title={`${MONTHS[+ym.slice(5) - 1]} ${ym.slice(0, 4)}`} action={<Row gap={0}><IconBtn icon={ChevronLeft} label="Previous month" onPress={() => show(shift(ym, -1))} /><Btn small title="Today" onPress={() => show(today.slice(0, 7))} /><IconBtn icon={ChevronRight} label="Next month" onPress={() => show(shift(ym, 1))} /></Row>}>
       <View {...swipe.panHandlers} style={{ gap: 4 }}><Row gap={0}>{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => <T key={d} k="small" maxFontSizeMultiplier={1.1} style={{ flex: 1, textAlign: 'center', fontSize: 12 }}>{d}</T>)}</Row>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{Array.from({ length: weeks * 7 }, (_, i) => addDays(start, i)).map(d => {

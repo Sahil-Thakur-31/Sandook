@@ -1,4 +1,4 @@
-import { Bell, CalendarCheck, Download, LayoutGrid, Lock, MonitorSmartphone, Moon, RotateCcw, Sun, Trash2, Upload as UploadIcon } from 'lucide-react-native'
+import { Bell, CalendarCheck, Download, Hourglass, LayoutGrid, Lock, MonitorSmartphone, Moon, Phone, RotateCcw, Sun, Trash2, Upload as UploadIcon, Wallet } from 'lucide-react-native'
 import { useEffect, useRef, useState } from 'react'
 import { AppState, Linking, Platform, View } from 'react-native'
 import { MIN_PASS } from '../../shared/crypt.ts'
@@ -12,7 +12,7 @@ import { DateInput } from './pick.tsx'
 import { PassField, Ready } from './share.tsx'
 import { Foot, Sheet } from './sheet.tsx'
 import { face } from './theme.ts'
-import { Box, Btn, Card, Empty, fmtDate, fmtDay, fmtSize, fmtTime, Grow, IconBtn, Item, Lines, Link, Mark, More, Note, Page, plural, Row, Seg, T, Tick } from './ui.tsx'
+import { Act, Box, Btn, Card, Empty, fmtDate, fmtDay, fmtSize, fmtTime, Grow, IconBtn, Item, Lines, Link, Mark, More, Note, Page, plural, Row, Seg, T, Tick } from './ui.tsx'
 
 const IOS = Platform.OS === 'ios', PHONE = IOS ? 'iPhone' : 'phone'
 const stamp = (s: string) => `${fmtDay(s)}, ${fmtTime(new Date(s).toTimeString().slice(0, 5))}`
@@ -64,9 +64,9 @@ function RemindCard() {
 }
 function LockCard() {
   const on = useLockOn(), [ready, setReady] = useState(true); useBack(() => { canLock().then(setReady, () => {}) })
-  return <Card title="App lock"><Tick on={on} disabled={!ready && !on} title={IOS ? 'Ask for Face ID, Touch ID or passcode' : 'Ask for fingerprint, face or phone PIN'} about={`When Sandook opens, and after it has been away for a minute. Its page is hidden in the list of open apps${IOS ? '.' : ', and screenshots are off.'}`} onChange={v => void attempt(setLock(v))} />{!ready && <Note>Set a screen lock in the {PHONE}'s settings first.</Note>}</Card>
+  return <Card title="App lock"><Tick on={on} disabled={!ready && !on} title={IOS ? 'Ask for Face ID, Touch ID or passcode' : 'Ask for fingerprint, face or phone PIN'} about={`When Sandook opens, and after it has been away for a minute. Its page is hidden in the list of open apps${Platform.OS === 'android' && Number(Platform.Version) < 33 ? ', and screenshots are off.' : '.'}`} onChange={v => void attempt(setLock(v))} />{!ready && <Note>Set a screen lock in the {PHONE}'s settings first.</Note>}</Card>
 }
-const WIDGETS = [['What is due', 'Late and coming up. Tap one to open it', CalendarCheck], ['Quick add', 'Photo of a bill, paid a bill, repair, and more', LayoutGrid]] as const
+const WIDGETS = [['What is due', 'Dates and amounts coming up. Tap one to open it, or its tick when it is paid', CalendarCheck], ['Next up', 'Days left until the next thing that is due', Hourglass], ['Money', 'What there is to pay, and what was spent this month', Wallet], ['Call', '112 and the people you saved, one tap away', Phone], ['Quick add', 'Photo of a bill, paid a bill, repair, and more', LayoutGrid]] as const
 function WidgetsCard() {
   const { settings } = useApp()
   return <Card title="Home screen widgets"><Lines>{WIDGETS.map(([name, what, I]) => <Item key={name} mark={<Mark icon={I} />} title={name} sub={what} />)}</Lines><T k="sub">{IOS ? 'To add one, press and hold an empty spot on the home screen, tap Edit, then Add Widget, and choose Sandook.' : 'To add one, press and hold an empty spot on the home screen, choose Widgets, then Sandook.'}</T>
@@ -77,5 +77,5 @@ export function TrashPage({ find }: { find: () => void }) {
   const purge = async (rs: Rec[]) => { const one = rs.length === 1; if (await ask({ title: one ? 'Delete for good?' : 'Empty the trash?', text: one ? `“${rs[0].title}” and its files will be deleted. This cannot be undone.` : `All ${rs.length} items and their files will be deleted. This cannot be undone.`, yes: one ? 'Delete' : 'Delete all', bad: true })) void attempt(save(rs.map(r => ({ op: 'purge' as const, id: r.id }))), 'Deleted') }
   // A part deleted on its own goes along with its parent, so purge only the outermost ones.
   const outer = tops.filter(r => !(r.parent && ids.has(r.parent)))
-  return <Page title="Trash" find={find} actions={outer.length > 0 ? <Btn title="Empty trash" icon={Trash2} onPress={() => void purge(outer)} /> : undefined}>{tops.length ? <Card><Lines>{tops.map(r => <Item key={r.id} title={r.title} sub={`${MODULES[r.type].label}, deleted ${fmtDay(r.deleted)}`} end={<Row gap={0}><Btn small title="Restore" icon={RotateCcw} onPress={() => void attempt(save([{ op: 'restore', id: r.id }]), 'Restored')} /><IconBtn icon={Trash2} size={17} label={`Delete ${r.title} for good`} onPress={() => void purge([r])} /></Row>} />)}</Lines></Card> : <Empty>Nothing here. Deleted records wait here until you remove them for good.</Empty>}<Grow style={{ flex: 0 }} /></Page>
+  return <Page title="Trash" find={find} actions={outer.length > 0 ? <Act label="Empty trash" icon={Trash2} onPress={() => void purge(outer)} /> : undefined}>{tops.length ? <Card><Lines>{tops.map(r => <Item key={r.id} title={r.title} sub={`${MODULES[r.type].label}, deleted ${fmtDay(r.deleted)}`} end={<Row gap={0}><IconBtn icon={RotateCcw} size={18} label={`Restore ${r.title}`} onPress={() => void attempt(save([{ op: 'restore', id: r.id }]), 'Restored')} /><IconBtn icon={Trash2} size={17} label={`Delete ${r.title} for good`} onPress={() => void purge([r])} /></Row>} />)}</Lines></Card> : <Empty>Nothing here. Deleted records wait here until you remove them for good.</Empty>}<Grow style={{ flex: 0 }} /></Page>
 }

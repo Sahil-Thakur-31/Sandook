@@ -1,7 +1,8 @@
 // What the phone's home screen widget shows, worked out here because Android cannot run the rules in logic.ts while the app is closed.
 // Everything carries its date, so the Android side can move to the next day by itself at midnight.
-import { calendar, calState, doFinish, finishOf, type CalItem, type Change, type Index, type Settings } from './logic.ts'
+import { addDays, calendar, calState, doFinish, finishOf, isOver, isRepeating, ofType, type CalItem, type Change, type Index, type Settings } from './logic.ts'
 import { MODULES, type Rec } from './schema.ts'
+import { spends } from './spending.ts'
 
 const hide = (r: Rec, s: Settings) => !s.widgets?.details && (MODULES[r.type].private || r.only_me)
 export function snapshot(ix: Index, settings: Settings, today: string) {
@@ -23,3 +24,23 @@ export function tapped(ix: Index, t: Tap): Change | null {
   const c: CalItem | undefined = calendar(ix, t.day).find(c => c.key === t.key && !c.tentative), f = c && finishOf(c)
   return c && f && !f.ask ? doFinish(c.rec, f, t.day) : null
 }
+
+/** What the widgets of the phone app show. Amounts in `bills` have no names, so private bills count in the total without being named. */
+export function widgetData(ix: Index, settings: Settings, today: string) {
+  const cal = calendar(ix, today).filter(c => !c.done && !c.tentative), isBill = (c: CalItem) => isRepeating(c.rec) && ['Bill due', 'Premium or renewal due'].includes(c.label)
+  // An amount that is not known is left out: Android refuses a widget with an empty value in its data.
+  const cost = (c: CalItem): { amount?: number } => c.rec.varies || c.rec.amount == null ? {} : { amount: c.rec.amount }
+  const acts = new Map(cal.map(c => [c.key, finishOf(c)])), month = today.slice(0, 7), number = (s: unknown) => String(s ?? '').replace(/[^\d+*#,;]/g, '')
+  const people = [...ofType(ix, 'contact').filter(r => r.emergency), ...ofType(ix, 'person'), ...ofType(ix, 'contact').filter(r => !r.emergency && r.again !== 'No'), ...ofType(ix, 'helper')].filter(r => number(r.phone) && !hide(r, settings) && !isOver(r))
+  return {
+    due: snapshot(ix, settings, today).due.slice(0, 40).map(d => {
+      const c = cal.find(c => c.key === d.key)!, f = acts.get(d.key)
+      // Only what opens a short form gets a tick: a widget never changes a record by itself.
+      return { on: d.on, label: d.label, title: d.title, id: d.id, ...(isBill(c) && !hide(c.rec, settings) ? cost(c) : {}), done: d.act && f && f.how !== 'done' ? f.key : '' }
+    }),
+    bills: cal.filter(c => isBill(c) && c.date <= addDays(today, 90)).map(c => ({ on: c.date, ...cost(c) })),
+    month, spent: spends(ix, today).filter(x => x.date.startsWith(month)).reduce((n, x) => n + x.n, 0),
+    call: people.slice(0, 12).map(r => ({ name: r.title as string, what: String(r.type === 'person' ? r.relation ?? 'Family' : r.type === 'helper' ? r.work ?? 'Helper' : r.kind ?? r.company ?? 'Contact'), phone: number(r.phone) })),
+  }
+}
+export type WidgetData = ReturnType<typeof widgetData>

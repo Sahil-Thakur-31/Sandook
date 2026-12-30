@@ -11,12 +11,12 @@ import * as Splash from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import * as SystemUI from 'expo-system-ui'
 import { CalendarDays, FileText, Home, LayoutGrid, Plus, type LucideIcon } from 'lucide-react-native'
-import { Component, useEffect, type ReactNode } from 'react'
+import { Component, useEffect, useRef, type ReactNode } from 'react'
 import { ActivityIndicator, Linking, Platform, View } from 'react-native'
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { rootOf } from '../../shared/logic.ts'
+import { finish, rootOf } from '../../shared/logic.ts'
 import { MODULES, TYPES, type RecordType } from '../../shared/schema.ts'
-import { ActHost } from './act.tsx'
+import { ActHost, openAct } from './act.tsx'
 import { clearOut, daily } from './backend'
 import { CalendarPage } from './calendar.tsx'
 import { getIx, go, load, nav, noteHere, useApp, useClock, useHere, type Pages } from './data.ts'
@@ -34,7 +34,7 @@ import { Layers, Toasts, useLayers } from './sheet.tsx'
 import { SpendingPage } from './spending.tsx'
 import { face, useTheme } from './theme.ts'
 import { TodayPage } from './today.tsx'
-import { Btn, Empty, Logo, Page, Press, T } from './ui.tsx'
+import { Btn, Empty, Logo, Page, Press, T, visit } from './ui.tsx'
 
 void Splash.preventAutoHideAsync().catch(() => {})
 clearOut()
@@ -57,13 +57,22 @@ function Screen({ route }: NativeStackScreenProps<Pages, 'page'>) {
   }
   return <Page title="Page not found"><Empty action={<Btn title="Go to Today" onPress={() => go('')} />}>This page does not exist.</Empty></Page>
 }
-/** A tap on a widget opens the app at an address such as gharbook://go/r/<id>, gharbook://add/pay or gharbook://snap. */
+/** A tap on a widget opens the app at an address such as gharbook://go/r/<id>, gharbook://add/pay, gharbook://done/<id>/next_due or gharbook://snap. */
 function follow(url?: string | null) {
-  const m = url?.match(/^gharbook:\/\/(go|add|snap)\/?(.*)$/); if (!m) return
+  const m = url?.match(/^gharbook:\/\/(go|add|done|call|snap)\/?(.*)$/); if (!m) return
   const [, what, rest] = m
+  // Always the form, never done straight away: any app can open an address like this.
+  if (what === 'done') { const [id, key] = rest.split('/'), rec = getIx().byId.get(id), f = rec && finish(rec, key); go(rec ? 'r/' + id : ''); if (rec && f && f.how !== 'done') openAct({ rec, f }); return }
+  // On iPhone a widget can only open its own app, so the app passes the number on.
+  if (what === 'call') { const n = decodeURIComponent(rest).replace(/[^\d+*#,;]/g, ''); if (n) visit('tel:' + n); return }
   if (what === 'snap') { go(''); void snap() } else if (what === 'go') go(rest); else openMenu(isHappened(rest) ? rest : 'add')
 }
-function useLinks(ready: boolean) { useEffect(() => { if (!ready || Platform.OS === 'web') return; void Linking.getInitialURL().then(follow); const s = Linking.addEventListener('url', e => follow(e.url)); return () => s.remove() }, [ready]) }
+/** A tap that arrives while the app is locked or still opening waits here, and is followed once. */
+function useLinks(ready: boolean) {
+  const open = useRef(ready), waiting = useRef<string | null>(null)
+  useEffect(() => { open.current = ready; if (ready && waiting.current) { const url = waiting.current; waiting.current = null; follow(url) } }, [ready])
+  useEffect(() => { if (Platform.OS === 'web') return; const take = (url?: string | null) => { if (open.current) follow(url); else if (url) waiting.current = url }; void Linking.getInitialURL().then(take); const s = Linking.addEventListener('url', e => take(e.url)); return () => s.remove() }, [])
+}
 
 export function App() {
   const [fonts, broken] = useFonts({ [face[400]]: HankenGrotesk_400Regular, [face[500]]: HankenGrotesk_500Medium, [face[600]]: HankenGrotesk_600SemiBold, [face[700]]: HankenGrotesk_700Bold, [face[800]]: HankenGrotesk_800ExtraBold, [face.mono]: IBMPlexMono_400Regular })

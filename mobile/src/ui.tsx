@@ -105,21 +105,26 @@ export function Item({ mark, title, sub, end, aside, onPress, go: arrow, label, 
   const line = onPress ? <Press style={[css(t).row, !!aside && { flex: 1 }]} onPress={onPress} accessibilityLabel={label} scale={.99}>{inside}</Press> : <View style={css(t).row}>{inside}</View>
   return aside ? <Row>{line}{aside}</Row> : line
 }
+/** A page's button beside its title: an icon only, with its name for screen readers. */
+export const Act = (o: { icon: LucideIcon; label: string; onPress: () => void }) => { const t = useTheme(); return <IconBtn size={22} color={t.accent} {...o} /> }
+/** The same inside a card, with an edge around it so it reads as a button. */
+export const Mini = ({ icon, ...o }: Omit<PressableProps, 'style' | 'children'> & { icon: LucideIcon; label: string }) => { const t = useTheme(); return <IconBtn icon={icon} size={18} color={t.accent} hitSlop={3} style={{ width: 40, height: 40, borderWidth: 1, borderColor: t.line, backgroundColor: t.surface }} {...o} /> }
+
 export function Fact({ label, children, full }: { label: string; children?: ReactNode; full?: boolean }) { return children == null || children === false || children === '' ? null : <View style={{ minWidth: '45%', flexGrow: 1, flexBasis: full ? '100%' : '45%', gap: 1 }}><T k="small">{label}</T>{typeof children === 'string' ? <T k="strong" selectable>{children}</T> : children}</View> }
 export const Facts = ({ children }: { children: ReactNode }) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 14 }}>{children}</View>
 
-/** A page: a bar that keeps the title beside the app icon, then everything else. */
-export function Page({ title, sub, actions, children, deep, find, scroll, tile }: { title: string; sub?: ReactNode; actions?: ReactNode; children?: ReactNode; deep?: string; find?: () => void; scroll?: Ref<ComponentRef<typeof ScrollView>>; tile?: ReactNode }) {
+/** A page: a bar that keeps the title beside the app icon with the page's buttons at its end, then everything else. */
+export function Page({ title, sub, actions, below, children, deep, find, scroll, tile }: { title: string; sub?: ReactNode; /** Icons in the bar. */ actions?: ReactNode; /** Under the title. */ below?: ReactNode; children?: ReactNode; deep?: string; find?: () => void; scroll?: Ref<ComponentRef<typeof ScrollView>>; tile?: ReactNode }) {
   const t = useTheme(), s = css(t), edge = useSafeAreaInsets(), under = useRef(new Animated.Value(0)).current, [low, setLow] = useState(false)
   return <View style={{ flex: 1, backgroundColor: t.page }}>
     <View style={[s.bar, { paddingTop: edge.top, minHeight: 54 + edge.top }]}>
       {deep ? <IconBtn icon={ArrowLeft} label={`Back to ${deep}`} size={23} onPress={goBack} /> : <Press accessibilityLabel="Today" style={s.icon} onPress={() => go('')}><Logo /></Press>}
       <Grow><T k="h1" numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ fontSize: deep ? 17.5 : 22, lineHeight: 30, letterSpacing: -.4 }}>{deep ? low ? title : deep : title}</T></Grow>
-      {find && <IconBtn icon={Search} label="Search" size={22} onPress={find} />}
+      <Row gap={0}>{actions}{find && <IconBtn icon={Search} label="Search" size={22} onPress={find} />}</Row>
     </View>
     <Animated.View style={{ height: 1, backgroundColor: t.line, opacity: under }} />
     <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ padding: 16, paddingTop: 8, paddingBottom: 40, gap: 14 }} scrollEventThrottle={32} onScroll={e => { const y = e.nativeEvent.contentOffset.y; under.setValue(Math.min(1, y / 20)); setLow(y > 60) }}>
-      {(deep || sub || actions) && <View style={{ gap: 12 }}>{(deep || sub) && <Row gap={14}>{tile}<Grow>{deep && <T k="h1">{title}</T>}{typeof sub === 'string' ? <T k="sub">{sub}</T> : sub}</Grow></Row>}{actions && <Row wrap>{actions}</Row>}</View>}
+      {(deep || sub || below) && <View style={{ gap: 12 }}>{(deep || sub) && <Row gap={14}>{tile}<Grow>{deep && <T k="h1">{title}</T>}{typeof sub === 'string' ? <T k="sub">{sub}</T> : sub}</Grow></Row>}{below}</View>}
       {children}
     </ScrollView></View>
 }

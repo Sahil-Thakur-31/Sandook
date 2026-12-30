@@ -326,6 +326,8 @@ export class Store {
     }
     const safety = await this.zipToDisk(`before-restore-${new Date().toISOString().replace(/[:.]/g, '-')}.zip`)
     for (const [p, b] of Object.entries(files)) { const full = join(this.dir, 'files', p); mkdirSync(dirname(full), { recursive: true }); writeFileSync(full, b, { flush: true }) }
+    // A backup that says nothing about reminders, such as one from the computer, must not turn them off here.
+    const remind = dump.settings?.some(x => x.key === 'remind') ? undefined : this.db.prepare("SELECT * FROM settings WHERE key = 'remind'").get() as Dump['settings'][number] | undefined
     this.tx(() => {
       this.db.exec('DELETE FROM records; DELETE FROM history; DELETE FROM settings; DELETE FROM gone;')
       const rec = this.db.prepare('INSERT INTO records (id, type, parent, data, created, updated, deleted, clock) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
@@ -333,7 +335,7 @@ export class Store {
       const h = this.db.prepare('INSERT INTO history (at, record, field, "from", "to") VALUES (?, ?, ?, ?, ?)')
       for (const x of dump.history ?? []) h.run(x.at, x.record, x.field, x.from ?? null, x.to ?? null)
       const s = this.db.prepare('INSERT INTO settings VALUES (?, ?)')
-      for (const x of dump.settings ?? []) s.run(x.key, x.value)
+      for (const x of [...dump.settings ?? [], ...remind ? [remind] : []]) s.run(x.key, x.value)
       const g = this.db.prepare('INSERT OR REPLACE INTO gone VALUES (?, ?, ?, ?)')
       for (const x of dump.gone ?? []) if (UUID.test(x.id)) g.run(x.id, x.at, x.seen, x.private ? 1 : 0)
     })

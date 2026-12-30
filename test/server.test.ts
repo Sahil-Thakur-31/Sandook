@@ -72,6 +72,12 @@ test('backup: a zip restores everything into an empty copy, and a bad zip change
   await assert.rejects(t.importZip(zipSync({ 'records.json': inside['records.json'], 'files/../../evil.txt': strToU8('a') })), /Unexpected file path/)
   assert.equal(JSON.stringify(t.state().records), before)
 })
+test('a backup without reminder settings leaves the reminders as they are', async () => {
+  const from = fresh(), here = fresh(); here.setSettings({ remind: { on: true, at: '09:00' } })
+  await here.importZip(await from.exportWhole()); assert.deepEqual(here.state().settings.remind, { on: true, at: '09:00' })
+  from.setSettings({ remind: { on: false } }); await here.importZip(await from.exportWhole()); assert.deepEqual(here.state().settings.remind, { on: false })
+})
+
 test('daily snapshot is made once and can be restored', async () => {
   const s = fresh(), e = make(s, 'thing', { title: 'kept' })
   for (let i = 1; i <= 16; i++) s.dailyBackup(`2026-12-${String(i).padStart(2, '0')}`)

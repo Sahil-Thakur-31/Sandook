@@ -1,4 +1,4 @@
-import { Camera, FileUp, Plus } from 'lucide-react-native'
+import { Camera, FileUp, Pencil, Plus } from 'lucide-react-native'
 import { useState, type ReactNode } from 'react'
 import { Image, ScrollView, View } from 'react-native'
 import { wantsNominee } from '../../shared/family.ts'
@@ -11,7 +11,7 @@ import { addPaper, preview, snap } from './files.tsx'
 import { openForm } from './form.tsx'
 import { optionsOf, Select } from './pick.tsx'
 import { face, useTheme } from './theme.ts'
-import { Btn, Call, Card, Chip, dots, Empty, fmtDate, fmtMoney, Grow, Item, Lines, OnlyMe, Page, plural, Press, Row, SearchBox, Status, subtitle, T, Tile } from './ui.tsx'
+import { Act, Btn, Call, Card, Chip, dots, Empty, fmtDate, fmtMoney, Grow, IconBtn, Item, Lines, OnlyMe, Page, plural, Press, Row, SearchBox, Status, subtitle, T, Tile } from './ui.tsx'
 
 /** Whole years between a birth date and today. */
 export const ageOf = (dob: string, today: string) => +today.slice(0, 4) - +dob.slice(0, 4) - (today.slice(5) < dob.slice(5) ? 1 : 0)
@@ -53,7 +53,7 @@ export function ListPage({ type, find }: { type: RecordType; find: () => void })
   const add = () => openForm({ type, initial: st && by ? { [by]: st } : undefined, then: open }), now = rs.filter(r => !isOver(r)), over = rs.filter(isOver), label = `Add ${mod.label.toLowerCase()}`
   const name = (v: string) => fieldOf(type, by!)!.type === 'ref' ? ix.byId.get(v)?.title : v, counts = by ? [...new Set(all.map(r => r[by] as string).filter(Boolean))].map(v => [v, name(v), all.filter(r => r[by] === v).length] as const).filter(c => c[1]).sort((a, b) => a[1]!.localeCompare(b[1]!)) : []
   const month = soon === 'next_due' ? calendar(ix, today).filter(c => c.rec.type === type && !c.done && c.date <= addDays(today, 30) && c.rec.amount && !c.rec.varies && mod.fields.find(f => f.key === 'next_due')!.cal === c.label).reduce((n, c) => n + c.rec.amount, 0) : 0
-  return <Page title={mod.plural} find={find} sub={month ? `At least ${fmtMoney(month)} due in the next 30 days` : undefined} actions={all.length > 0 ? <Btn title={label} icon={Plus} kind="primary" onPress={add} /> : undefined}>
+  return <Page title={mod.plural} find={find} sub={month ? `At least ${fmtMoney(month)} due in the next 30 days` : undefined} actions={all.length > 0 ? <Act label={label} icon={Plus} onPress={add} /> : undefined}>
     {all.length > 3 && <SearchBox value={q} onChange={setQ} label={`Search ${mod.plural.toLowerCase()}`} />}{all.length > 3 && counts.length > 1 && <Filters value={st} onPick={setSt} options={[['', `All ${all.length}`], ...counts.map(([v, o, n]): [string, string] => [v, `${o} ${n}`])]} />}
     {!all.length ? <Empty action={<Btn title={label} icon={Plus} kind="primary" onPress={add} />}>{mod.empty}</Empty> : !rs.length ? <Empty>Nothing matches. Clear the search or filter to see everything.</Empty> : <>{now.length > 0 && <Card><Rows rs={now} /></Card>}{over.length > 0 && <Card title="No longer in use"><Rows rs={over} /></Card>}</>}</Page>
 }
@@ -63,9 +63,9 @@ export function DocumentsPage({ find }: { find: () => void }) {
   const ix = useIx(), today = useToday(), t = useTheme(), [q, setQ] = useState(''), [g, setG] = useState(''), all = ix.byType.get('document') ?? [], unsorted = inbox(ix), hit = q.trim() ? new Set(search(ix, q, 9999).map(r => r.id)) : null
   const groupOf = (d: Rec) => Object.entries(DOC_GROUPS).find(([, k]) => k.includes(d.kind))?.[0] ?? 'Not sorted', rest = all.filter(d => !unsorted.includes(d) && (!hit || hit.has(d.id)) && (!g || groupOf(d) === g)), groups = [...Object.keys(DOC_GROUPS), 'Not sorted']
   const line = (d: Rec) => dots(d.kind !== d.title && d.kind, (d.links ?? []).map((l: string) => ix.byId.get(l)?.title).filter(Boolean).slice(0, 2).join(', '), d.number, d.original_at && `Original: ${d.original_at}`)
-  return <Page title="Documents" find={find} sub={all.length ? `${plural(all.length, 'document')} on this phone` : undefined} actions={<><Btn title="Take a photo" icon={Camera} kind="primary" onPress={() => void snap()} /><Btn title="Without a file" label="Add a document without a file" icon={Plus} onPress={() => openForm({ type: 'document', then: open })} /></>}>
+  return <Page title="Documents" find={find} sub={all.length ? `${plural(all.length, 'document')} on this phone` : undefined} actions={<><Act label="Take a photo" icon={Camera} onPress={() => void snap()} /><Act label="Add a document without a file" icon={Plus} onPress={() => openForm({ type: 'document', then: open })} /></>}>
     <Press onPress={() => addPaper()} style={{ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 20, borderRadius: 20, borderWidth: 2, borderStyle: 'dashed', borderColor: t.edge }}><FileUp size={23} color={t.accent} /><Grow><T k="strong">Choose files</T><T k="sub">Bills, warranty cards, policies, reports, IDs. Sort them now or later.</T></Grow></Press>
-    {unsorted.length > 0 && <Card title={`To sort: ${unsorted.length}`}><Lines>{unsorted.map(d => <View key={d.id} style={{ paddingVertical: 12, gap: 9 }}><Row gap={12}><Thumb d={d} /><Grow><T k="link" onPress={() => preview(d)}>{d.title}</T></Grow><Btn small kind="quiet" title="Details" onPress={() => openForm({ type: 'document', rec: d })} /></Row><StatusSelect r={d} /></View>)}</Lines></Card>}
+    {unsorted.length > 0 && <Card title={`To sort: ${unsorted.length}`}><Lines>{unsorted.map(d => <View key={d.id} style={{ paddingVertical: 12, gap: 9 }}><Row gap={12}><Thumb d={d} /><Grow><T k="link" onPress={() => preview(d)}>{d.title}</T></Grow><IconBtn icon={Pencil} size={18} label={`Details of ${d.title}`} onPress={() => openForm({ type: 'document', rec: d })} /></Row><StatusSelect r={d} /></View>)}</Lines></Card>}
     {all.length > unsorted.length && <><SearchBox value={q} onChange={setQ} label="Search name, number, issuer" /><Filters value={g} onPick={setG} options={[['', 'All'], ...groups.filter(x => all.some(d => !unsorted.includes(d) && groupOf(d) === x)).map((x): [string, string] => [x, x])]} /></>}
     {(hit || g) && !rest.length ? <Empty>Nothing matches. Clear the search or filter to see everything.</Empty> : null}
     {groups.map(x => { const ds = rest.filter(d => groupOf(d) === x).sort((a, b) => (a.kind ?? '').localeCompare(b.kind ?? '') || a.title.localeCompare(b.title)); return ds.length > 0 && <Card title={x} key={x}><Lines>{ds.map(d => { const own = isPrivate(id => ix.byId.get(id), d), old = d.valid_until && d.valid_until < today; return <Item key={d.id} mark={<Thumb d={d} />} title={d.title} sub={line(d)} go onPress={() => open(d)} below={own || !d.file || d.valid_until ? <Row wrap gap={9}>{own && <OnlyMe />}{!d.file && <T k="small">No file</T>}{d.valid_until && <T k="small" color={old ? t.bad : t.soft}>{old ? 'Expired' : 'Valid until'} {fmtDate(d.valid_until)}</T>}</Row> : undefined} /> })}</Lines></Card> })}</Page>

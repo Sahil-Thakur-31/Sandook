@@ -7,7 +7,7 @@ import * as L from '../shared/logic.ts'
 import { reminders } from '../shared/reminders.ts'
 import { clean, DOC_TYPES, MODULES, TYPES, type Op, type Rec, type RecordType } from '../shared/schema.ts'
 import { buckets, fill, fromOf, spendStats, ticks, type Period } from '../shared/spending.ts'
-import { snapshot, tapped } from '../shared/widgets.ts'
+import { snapshot, tapped, widgetData } from '../shared/widgets.ts'
 
 let n = 0
 const rec = (type: RecordType, data: object, parent: string | null = null): Rec => ({ id: `r${++n}`, type, parent, created: `2026-12-20T00:00:${String(n % 60).padStart(2, '0')}Z`, updated: '', deleted: null, title: type, ...data }) as Rec
@@ -139,6 +139,14 @@ test('widget: a tick is one change, and a tick that no longer fits does nothing'
   assert.deepEqual(s.due.map(d => [d.on, d.act]), [['2026-11-30', { label: 'Paid', ask: false, key: 'next_due' }], ['2027-01-02', { label: 'Paid', ask: true, key: 'next_due' }]])
   const t = { key: s.due[0].key, day: T }, [b2] = apply([b], tapped(ix, t)!.ops); assert.equal(b2.next_due, '2026-12-30'); assert.equal(tapped(at(b2), t), null); assert.equal(tapped(ix, { key: s.due.at(-1)!.key, day: T }), null)
   assert.deepEqual(JSON.parse(JSON.stringify(s)), s)
+})
+test('widgets: totals count private bills without naming them, and a tick only ever opens a form', () => {
+  const rent = rec('bill', { title: 'Rent', next_due: '2026-12-30', every: 'Every month', amount: 18000 }), power = rec('bill', { title: 'Power', next_due: '2027-01-05', varies: true, amount: 900 }), own = rec('bill', { title: 'Secret loan', next_due: '2027-01-08', amount: 500, only_me: true }), check = rec('health', { title: 'Check-up', follow_up: '2027-01-03' })
+  const doc = rec('contact', { title: 'Dr. Rao', kind: 'Doctor', phone: '+91 98765-43210', emergency: true }), quiet = rec('contact', { title: 'Hidden friend', phone: '111', only_me: true }), none = rec('contact', { title: 'No number' }), paid = rec('payment', { date: T, amount: 250 }, rent.id), old = rec('payment', { date: '2026-11-30', amount: 90 }, rent.id)
+  const w = widgetData(at(rent, power, own, check, doc, quiet, none, paid, old), {}, T), by = (id: string) => w.due.find(d => d.id === id)!
+  assert.deepEqual([by(rent.id).amount, by(power.id).amount, by(own.id).amount], [18000, undefined, undefined]); assert.ok(!/null/.test(JSON.stringify(w)), 'Android refuses a widget with an empty value'); assert.ok(w.bills.some(b => b.on === '2027-01-08' && b.amount === 500)); assert.ok(!/Secret|Hidden/.test(JSON.stringify(w)))
+  assert.deepEqual([by(rent.id).done, by(check.id).done], ['next_due', '']); assert.equal(w.spent, 250); assert.equal(w.month, T.slice(0, 7))
+  assert.deepEqual(w.call, [{ name: 'Dr. Rao', what: 'Doctor', phone: '+919876543210' }]); assert.ok(JSON.stringify(widgetData(at(own), { widgets: { details: true } }, T)).includes('Secret loan'))
 })
 test('spending: the bars add up to the total in every period', () => {
   const b = rec('bill', { kind: 'Rent' }), rows = ['2019-05-01', '2025-12-29', '2026-03-31', '2026-04-01', '2026-10-05', '2026-12-29'].map(date => rec('payment', { date, amount: 100 }, b.id)), t = rec('thing', { bought_on: '2026-12-01', price: 1000 }), ix = at(b, t, ...rows, rec('payment', { date: '2027-05-01', amount: 9 }, b.id), rec('payment', { date: '2026-12-02' }, b.id))
